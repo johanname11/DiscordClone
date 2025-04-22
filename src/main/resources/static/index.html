@@ -1,111 +1,57 @@
-<!DOCTYPE HTML>
+<!DOCTYPE html>
 <html>
+
 <head>
-  <title>super serious chatroom v0.1</title>
-  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+  <title>Hello WebSocket</title>
+  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css"
+    integrity="sha384-BVYiiSIFeK1dGmJRAkycuHAHRg32OmUcww7on3RYdg4Va+PmSTsz/K68vbdEjh4u" crossorigin="anonymous">
+  <script src="https://code.jquery.com/jquery-3.1.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+  <script src="/app.js"></script>
 </head>
-<style>
-  body {
-    background-color: #1e1e1e;
-    color: #e0e0e0;
-    font-family: Arial, sans-serif;
-    padding: 20px;
-  }
 
-  a {
-    color: #10a37f;
-  }
-
-  label {
-    display: block;
-    margin-bottom: 4px;
-    color: #cfcfcf;
-  }
-
-  input, button {
-    background-color: #2e2e2e;
-    color: #ffffff;
-    border: 1px solid #444;
-    padding: 6px 10px;
-    border-radius: 4px;
-  }
-
-  input:focus, button:focus {
-    outline: none;
-    border-color: #10a37f;
-  }
-
-  button:hover {
-    background-color: #10a37f;
-    color: #fff;
-    cursor: pointer;
-  }
-
-  #chatWindow {
-    width: 100%;
-    max-width: 500px;
-    height: 400px;
-    border: 1px solid #444;
-    background-color: #2b2b2b;
-    overflow-y: scroll;
-    padding: 10px;
-    margin-top: 20px;
-    border-radius: 6px;
-  }
-
-  #chatWindow div {
-    margin-bottom: 10px;
-    padding: 8px;
-    background-color: #3a3a3a;
-    border-radius: 4px;
-  }
-
-  form {
-    margin-top: 20px;
-  }
-</style>
 <body>
-
-<p><a href="/usermsg">User Message!</a></p>
-
-<form action="/hello" method="GET" id="nameForm">
-  <div>
-    <label for="nameField">What is your name?</label>
-    <input name="myName" id="nameField">
-    <button>Enter name</button>
+  <noscript>
+    <h2 style="color: #ff0000">Seems your browser doesn't support Javascript! Websocket relies on Javascript being
+      enabled. Please enable
+      Javascript and reload this page!</h2>
+  </noscript>
+  <div id="main-content" class="container">
+    <div class="row">
+      <div class="col-md-6">
+        <form class="form-inline">
+          <div class="form-group">
+            <label for="connect">WebSocket connection:</label>
+            <button id="connect" class="btn btn-default" type="submit">Connect</button>
+            <button id="disconnect" class="btn btn-default" type="submit" disabled="disabled">Disconnect
+            </button>
+          </div>
+        </form>
+      </div>
+      <div class="col-md-6">
+        <form class="form-inline">
+          <div class="form-group">
+            <label for="name">What is your name?</label>
+            <input type="text" id="name" class="form-control" placeholder="Your name here...">
+          </div>
+          <button id="send" class="btn btn-default" type="submit">Send</button>
+        </form>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-md-12">
+        <table id="conversation" class="table table-striped">
+          <thead>
+            <tr>
+              <th>Greetings</th>
+            </tr>
+          </thead>
+          <tbody id="greetings">
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
-</form>
-<div id="chatWindow" style="width:1200px;height:400px;border:1px solid black;overflow-y:scroll;"></div>
-<form action="/usermsg" method="GET" id="msgForm">
-  <div>
-    <label for="msgField">Type your message:</label>
-    <input name="myMsg" id="msgField">
-    <button>Send!</button>
-  </div>
-</form>
-<script>
-
-
-  document.getElementById('msgForm').addEventListener('submit', function(event) {
-    event.preventDefault(); // Prevent default form submission
-
-    const name = document.getElementById('nameField').value.trim() || "Anonymous";
-    const msgInput = document.getElementById('msgField');
-    const myMsg = msgInput.value;
-
-    // Fetch response from the Spring Boot backend
-    fetch(`/usermsg?myMsg=${encodeURIComponent(myMsg)}`)
-            .then(response => response.text())
-            .then(data => {
-              const chatWindow = document.getElementById('chatWindow');
-              const newMessage = document.createElement('div');
-              newMessage.innerText = `${name}: ${data}`;
-              chatWindow.appendChild(newMessage);
-              chatWindow.scrollTop = chatWindow.scrollHeight;
-              msgInput.value = ''; // Clear input
-            })
-            .catch(error => console.error('Error:', error));
-  });
-</script>
 </body>
+
 </html>
