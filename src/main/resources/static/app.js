@@ -20,15 +20,15 @@ stompClient.onStompError = (frame) => {
 };
 
 function setConnected(connected) {
-    $("#connect").prop("disabled", connected);
-    $("#disconnect").prop("disabled", !connected);
+    document.getElementById('connect').disabled = connected;
+    document.getElementById("disconnect").disabled = !connected;
     if (connected) {
-        $("#conversation").show();
+        document.getElementById('conversation').hidden = false;
     }
     else {
-        $("#conversation").hide();
+        document.getElementById('conversation').hidden = true;
     }
-    $("#greetings").html("");
+    document.getElementById('greetings').innerHTML = '';
 }
 
 function connect() {
@@ -42,14 +42,19 @@ function disconnect() {
 }
 
 function sendName() {
+    let name = document.getElementById('name').value
     stompClient.publish({
         destination: "/app/hello",
-        body: JSON.stringify({'name': $("#name").val()})
+        body: JSON.stringify({'name': name})
     });
 }
 
 function showGreeting(message) {
-    $("#greetings").append("<tr><td>" + message + "</td></tr>");
+    let td = document.createElement('td');
+    td.innerHTML = message;
+    let tr = document.createElement('tr');
+    tr.append(td)
+    document.getElementById('greetings').append(tr);
 }
 
 $(function () {
