@@ -1,4 +1,4 @@
-package org.example.messagingstompwebsocket;
+package org.messagingstompwebsocket.Main;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

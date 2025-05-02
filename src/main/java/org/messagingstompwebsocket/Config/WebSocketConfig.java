@@ -1,4 +1,4 @@
-package org.example.messagingstompwebsocket;
+package org.messagingstompwebsocket.Config;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;

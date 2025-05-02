@@ -1,5 +1,7 @@
-package org.example.messagingstompwebsocket;
+package org.messagingstompwebsocket.Controllers;
 
+import org.messagingstompwebsocket.Models.Greeting;
+import org.messagingstompwebsocket.Models.HelloMessage;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.SendTo;
 import org.springframework.stereotype.Controller;

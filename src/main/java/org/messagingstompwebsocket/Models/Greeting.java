@@ -1,4 +1,4 @@
-package org.example.messagingstompwebsocket;
+package org.messagingstompwebsocket.Models;
 
 public class Greeting {
 
