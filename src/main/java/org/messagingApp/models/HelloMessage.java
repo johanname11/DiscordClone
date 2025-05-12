@@ -1,4 +1,4 @@
-package org.messagingstompwebsocket.Models;
+package org.messagingApp.models;
 
 public class HelloMessage {
 
