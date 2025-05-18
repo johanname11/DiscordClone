@@ -136,69 +136,124 @@ $(function () {
 
  */
 
-
-const stompClient = new StompJs.Client({
-    brokerURL: 'ws://localhost:8080/messaging-websocket'
-});
-
-stompClient.onConnect = (frame) => {
-    console.log("✅ Connected to WebSocket");
-
-    // Subscribe to personal queue (Spring adds /user prefix automatically)
-    stompClient.subscribe('/user/queue/messages', (message) => {
-        const msg = JSON.parse(message.body);
-        displayMessage(msg);
-    });
-};
-
-stompClient.onWebSocketError = (error) => {
-    console.error("WebSocket error:", error);
-};
-
-stompClient.onStompError = (frame) => {
-    console.error("STOMP error:", frame.headers['message']);
-    console.error("Details:", frame.body);
-};
-
-stompClient.activate();
-
-// Wait for page load
 document.addEventListener("DOMContentLoaded", () => {
-    document.getElementById("send").addEventListener("click", () => {
-        const recipient = document.getElementById("recipient").value;
-        const content = document.getElementById("message").value;
+    const params = new URLSearchParams(window.location.search);
+    const sender = params.get("username");
 
-        if (!recipient || !content) {
-            alert("Please enter a recipient and a message.");
-            return;
-        }
+    if (!sender) {
+        alert("Username missing. Please provide ?username=YourName in the URL.");
+        return;
+    }
 
-        const message = {
-            recipient: recipient,
-            content: content
-        };
+    document.getElementById("greeting").textContent = `Hello ${sender}`;
+    console.log("Sender username:", sender);
 
-        // Send message to backend
-        stompClient.publish({
-            destination: "/app/direct",
-            body: JSON.stringify(message)
-        });
-
-        // Optional: show sent message from "Me"
-        displayMessage({
-            sender: "Me",
-            recipient: recipient,
-            content: content
-        });
-
-        document.getElementById("message").value = "";
+    // WebSocket setup with username in query
+    const stompClient = new StompJs.Client({
+        webSocketFactory: () => new SockJS(`/ws?username=${encodeURIComponent(sender)}`)
     });
+
+    stompClient.onConnect = (frame) => {
+        console.log("✅ Connected to WebSocket");
+
+        stompClient.subscribe('/user/queue/messages', (message) => {
+            const msg = JSON.parse(message.body);
+            displayMessage(msg);
+        });
+
+        document.getElementById("send").addEventListener("click", () => {
+            const recipient = document.getElementById("recipient").value;
+            const content = document.getElementById("message").value;
+
+            if (!recipient || !content) {
+                alert("Please enter a recipient and a message.");
+                return;
+            }
+
+            const message = {
+                recipient: recipient,
+                content: content
+            };
+
+            stompClient.publish({
+                destination: "/app/direct",
+                body: JSON.stringify(message)
+            });
+
+            displayMessage({
+                sender: sender,
+                recipient: recipient,
+                content: content
+            });
+
+            document.getElementById("message").value = "";
+        });
+    };
+
+    stompClient.onWebSocketError = (error) => {
+        console.error("WebSocket error:", error);
+    };
+
+    stompClient.onStompError = (frame) => {
+        console.error("STOMP error:", frame.headers['message']);
+        console.error("Details:", frame.body);
+    };
+
+    stompClient.activate();
 });
 
+// Display a chat message
 function displayMessage(message) {
     const ul = document.getElementById("messages");
     const li = document.createElement("li");
+
     li.textContent = `[${message.sender} ➝ ${message.recipient}]: ${message.content}`;
     ul.appendChild(li);
     ul.scrollTop = ul.scrollHeight;
 }
+
+// Live user search
+document.addEventListener('DOMContentLoaded', function () {
+    const input = document.getElementById('searchInput');
+    const results = document.getElementById('searchResults');
+
+    if (!input || !results) {
+        console.error('Search input or results container not found.');
+        return;
+    }
+
+    input.addEventListener('input', function () {
+        const query = input.value.trim();
+
+        if (query === '') {
+            results.innerHTML = '';
+            return;
+        }
+
+        fetch('/api/users/search?query=' + encodeURIComponent(query))
+            .then(response => response.json())
+            .then(usernames => {
+                results.innerHTML = '';
+                if (!Array.isArray(usernames) || usernames.length === 0) {
+                    results.innerHTML = '<div>No users found.</div>';
+                    return;
+                }
+
+                usernames.forEach(username => {
+                    const div = document.createElement('div');
+                    div.textContent = username;
+                    div.className = 'search-result';
+                    div.style.cursor = 'pointer';
+                    div.style.padding = '4px 8px';
+                    div.addEventListener('click', () => {
+                        document.getElementById('recipient').value = username;
+                    });
+                    results.appendChild(div);
+                });
+            })
+            .catch(err => {
+                results.innerHTML = '<div>Error loading results.</div>';
+                console.error(err);
+            });
+    });
+});
