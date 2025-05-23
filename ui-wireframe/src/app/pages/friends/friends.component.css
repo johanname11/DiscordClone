@@ -1,0 +1,103 @@
+.dm-container {
+  display: flex;
+  height: 100vh;
+  font-family: sans-serif;
+}
+
+/* Left Sidebar */
+.sidebar {
+  width: 20%;
+  background-color: #2f3136;
+  color: white;
+  padding: 1rem;
+  box-sizing: border-box;
+}
+
+.sidebar h3 {
+  margin-top: 0;
+}
+
+.dm-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.dm-list li {
+  padding: 0.5rem;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.dm-list li:hover,
+.dm-list li.active {
+  background-color: #40444b;
+}
+
+/* Center Chat */
+.chat-window {
+  width: 50%;
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  box-sizing: border-box;
+  background-color: #36393f;
+  color: white;
+}
+
+.chat-window h3 {
+  margin-top: 0;
+}
+
+.chat-messages {
+  flex-grow: 1;
+  overflow-y: auto;
+  margin-bottom: 1rem;
+  background-color: #2f3136;
+  padding: 1rem;
+  border-radius: 4px;
+}
+
+.chat-input {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.chat-input input {
+  flex-grow: 1;
+  padding: 0.5rem;
+  border-radius: 4px;
+  border: none;
+}
+
+.chat-input button {
+  padding: 0.5rem 1rem;
+  border: none;
+  background-color: #7289da;
+  color: white;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.chat-input button:hover {
+  background-color: #5b6eae;
+}
+
+/* Right Mini-game Panel */
+.minigame {
+  width: 30%;
+  background-color: #202225;
+  color: white;
+  padding: 1rem;
+  box-sizing: border-box;
+}
+
+.minigame-box {
+  background-color: #2f3136;
+  height: 100%;
+  margin-top: 1rem;
+  border-radius: 4px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
