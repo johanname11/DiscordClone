@@ -1,6 +1,7 @@
 package org.messagingApp.controllers;
 
 import org.messagingApp.models.ChatService;
+import org.messagingApp.models.Chatroom;
 import org.messagingApp.models.DirectMessage;
 import org.messagingApp.models.UserSearch;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,12 +13,18 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.security.Principal;
+import java.util.ArrayList;
 import java.util.List;
+
 
 
 @RequestMapping("/api/users")//this is the endpoint
 @RestController
 public class ChatController {
+
+    private List<String> users;
+    private List<Chatroom> chatrooms;
+
 
     private final ChatService chatService; // implementing chat service
     private final UserSearch userSearch;
@@ -26,6 +33,45 @@ public class ChatController {
     public ChatController(ChatService chatService, UserSearch userSearch) {
         this.chatService = chatService;
         this.userSearch = userSearch;
+
+        users = new ArrayList<>();
+        chatrooms = new ArrayList<>(); //global list of all users
+    }
+
+    public void addUser(String username) { //if username doesnt exist, add to global list. can be IDs in the future if duplicate names are desired
+        if(!users.contains(username)) {
+            users.add(username);
+        }
+    }
+
+    public void createChat(String chatroomName){ //if chatroom name doesnt exist, create instance
+        if(!chatrooms.contains(chatroomName)) {
+            Chatroom chatroom = new Chatroom(chatroomName);
+        }
+    }
+
+    public void closeChat(String chatroomName){
+        Chatroom closeMe = null; //creates empty chatroom instance
+        for (Chatroom chatroom : chatrooms) { //go through all rooms
+            if (chatroom.getChatroomName().equals(chatroomName)){ //find room with specified name
+                closeMe = chatroom; //empty instance now becomes the instance we want to close
+                break;
+            }
+        }
+
+        if (closeMe != null) { //if an instance has been found
+            closeMe.endChat(); //room will be closed
+            chatrooms.remove(closeMe); //and removed from the global room list
+        }
+    }
+
+    public Chatroom getChatroom(String chatroomName){
+        for (Chatroom chatroom : chatrooms) {
+            if (chatroom.getChatroomName().equals(chatroomName)){
+                return chatroom;
+            }
+        }
+        return null; //chatroom has not been found so we return null
     }
 
 
