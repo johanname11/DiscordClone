@@ -1,8 +1,6 @@
 package org.messagingApp.controllers;
 
 import org.messagingApp.UserManager;
-import org.messagingApp.models.UserManager;
-import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 

@@ -33,7 +33,7 @@ public class Chatroom {
         return users;
     }
 
-    public List<String> getMessages() {
+    public List<Message> getMessages() {
         return messages;
     }
 
