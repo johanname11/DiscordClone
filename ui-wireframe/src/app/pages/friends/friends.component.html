@@ -1,0 +1,38 @@
+<p>friends works!</p>
+
+<button routerLink="login">Go to Login</button>
+
+<div class="dm-container">
+  <!-- Left panel: DMs list -->
+  <aside class="sidebar">
+    <h3>Direct Messages</h3>
+    <ul class="dm-list">
+      <li *ngFor="let user of users" (click)="selectUser(user)" [class.active]="user === selectedUser">
+        {{ user.name }}
+      </li>
+    </ul>
+  </aside>
+
+  <!-- Center panel: Chat -->
+  <main class="chat-window">
+    <h3>Chat with {{ selectedUser?.name || '...' }}</h3>
+    <div class="chat-messages">
+      <div *ngFor="let msg of messages">
+        <strong>{{ msg.sender }}:</strong> {{ msg.text }}
+      </div>
+    </div>
+    <div class="chat-input">
+      <input type="text" [(ngModel)]="newMessage" placeholder="Type a message..." (keyup.enter)="sendMessage()" />
+      <button (click)="sendMessage()">Send</button>
+    </div>
+  </main>
+
+  <!-- Right panel: Mini-game placeholder -->
+  <aside class="minigame">
+    <h3>Mini-Game</h3>
+    <div class="minigame-box">
+      <!-- Placeholder for future content -->
+      <p>[Game area]</p>
+    </div>
+  </aside>
+</div>
