@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
         }
 
         //the service is for overtaking the message
-        public void sendMessage(DirectMessage message) {
+        public void sendMessage(Message message) {
             messagingTemplate.convertAndSendToUser(
                     message.getRecipient(), //username of person
                     "/queue/messages",//logical  channel that our websocket client subsribes to --> endpoint

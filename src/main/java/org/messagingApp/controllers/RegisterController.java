@@ -1,6 +1,7 @@
 package org.messagingApp.controllers;
 
-import org.messagingApp.models.UserService;
+import org.messagingApp.UserManager;
+import org.messagingApp.models.UserManager;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
@@ -8,10 +9,10 @@ import org.springframework.web.bind.annotation.*;
 @Controller
 public class RegisterController {
 
-    private final UserService userService;
+    private final UserManager userManager;
 
-    public RegisterController(UserService userService) {
-        this.userService = userService;
+    public RegisterController() {
+        this.userManager = UserManager.getInstance();
     }
 
     @GetMapping("/register")
@@ -23,7 +24,7 @@ public class RegisterController {
     public String registerUser(@RequestParam String username,
                                @RequestParam String email,
                                @RequestParam String password) {
-        boolean registered = userService.registerUser(username, email, password);
+        boolean registered = userManager.registerUser(username, email, password);
 
         if (registered) {
             return "redirect:/index.html?username=" + username;

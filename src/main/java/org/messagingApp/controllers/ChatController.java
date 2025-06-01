@@ -1,12 +1,9 @@
 package org.messagingApp.controllers;
 
-import org.messagingApp.models.ChatService;
-import org.messagingApp.models.Chatroom;
-import org.messagingApp.models.DirectMessage;
-import org.messagingApp.models.UserSearch;
+import org.messagingApp.UserManager;
+import org.messagingApp.models.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.handler.annotation.MessageMapping;
-import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -27,12 +24,14 @@ public class ChatController {
 
 
     private final ChatService chatService; // implementing chat service
-    private final UserSearch userSearch;
+    private final UserService userService;
+    private final UserManager userManager;
 
     @Autowired
-    public ChatController(ChatService chatService, UserSearch userSearch) {
+    public ChatController(ChatService chatService) {
         this.chatService = chatService;
-        this.userSearch = userSearch;
+        this.userService = userService ;
+        this.userManager = UserManager.getInstance();
 
         users = new ArrayList<>();
         chatrooms = new ArrayList<>(); //global list of all users
@@ -79,7 +78,7 @@ public class ChatController {
     // webserver listens in direct for the new messages
     // takes direct messsage object
     @MessageMapping("/direct")  // receives from: /app/direct
-    public void handleDirectMessage(DirectMessage message, Principal principal) {
+    public void handleDirectMessage(Message message, Principal principal) {
         // Use the WebSocket-authenticated user as the sender
         message.setSender(principal.getName());
 
@@ -92,6 +91,6 @@ public class ChatController {
 
     @GetMapping("/search")
     public List<String> searchUsers(@RequestParam("query") String query) {
-        return UserSearch.searchUsers(query);
+        return UserService.searchUsers(query);
     }
 }

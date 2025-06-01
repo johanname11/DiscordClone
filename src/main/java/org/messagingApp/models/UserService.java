@@ -2,27 +2,28 @@ package org.messagingApp.models;
 
 import org.springframework.stereotype.Service;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class UserService {
 
     private static final Map<String, User> users = new HashMap<>(); // In-memory storage
 
-    // save this in my registerUser
-    public  boolean registerUser(String username, String email, String password) {
-        if (users.containsKey(username)) {
-            // fehlermedlung hinzufoügne die im ui ausgegeben werden kann
-            return false; // user already exists
+    public void printAllUsernames() {
+        Map<String, User> users = UserFactory.getUsers(); // Access the map
+
+        for (String username : users.keySet()) {
+            System.out.println("User: " + username);
         }
-        //factory cereates the user
-        User user = UserFactory.createUser(username, email, password);
-        users.put(username, user);// addet to hashmap
-        return true;
     }
 
-    public User findUserByUsername(String username) {
-        return users.get(username);
+    public static List<String> searchUsers(String query) {
+        return UserFactory.getUsers().keySet().stream()
+                .filter(username -> username.toLowerCase().contains(query.toLowerCase()))
+                .collect(Collectors.toList());
     }
+
 }
 
