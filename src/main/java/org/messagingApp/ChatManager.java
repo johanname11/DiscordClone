@@ -1,0 +1,35 @@
+package org.messagingApp;
+
+import java.util.List;
+
+import org.messagingApp.models.Chatroom;
+import org.messagingApp.models.User;
+
+public class ChatManager {
+    private static ChatManager instance;
+
+    private List<Chatroom> chatrooms;
+    private UserManager userManager;
+
+    private ChatManager() {
+        userManager = UserManager.getInstance();
+    }
+
+    public static synchronized ChatManager getInstance() {
+        if (instance == null) {
+            instance = new ChatManager();
+        }
+        return instance;
+    }
+
+    public int createRoom(String roomName, List<User> users) {
+        Chatroom room = new Chatroom(roomName, users);
+        return room.getId();
+    }
+
+    private void deleteRoom(int roomId) {
+        // Logic to delete a chat room
+    }
+
+
+}

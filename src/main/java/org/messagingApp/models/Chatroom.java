@@ -7,14 +7,14 @@ public class Chatroom {
     private Integer chatroomId; //ID to make rooms unique, thus allowing duplicate names
     private String chatroomName;
     private List<String> users;
-    private List<String> messages;
-    private boolean gameActive;
+    private List<Message> messages;
 
-    public Chatroom(String chatroomName) {
+    public Chatroom(String chatroomName, List<User> users) {
+        this.chatroomId = (int) (Math.random() * 10000); //replace with a proper ID generation strategy
         this.chatroomName = chatroomName;
-        users = new ArrayList<>(); //list of users that are in a specific chatroom instance
-        messages = new ArrayList<>();
-        gameActive = false;
+        this.users = new ArrayList<String>();
+        this.users.addAll(users.stream().map(User::getUsername).toList());
+        this.messages = new ArrayList<Message>();
     }
 
     public void addUser(String username) { //if user is not in group,they are added
@@ -29,31 +29,6 @@ public class Chatroom {
         }
     }
 
-    public void sendMessage(String username, String message) { //checks if user is in chat and appends message to messages
-        if (users.contains(username)) {
-            String formattedMessage = username + ": " + message;
-            messages.add(formattedMessage);
-        }
-    }
-
-    public void startGame() { //there is currently no need for this, reserved for future game implementation
-        if (!gameActive) {
-            gameActive = true;
-        }
-    }
-
-    public void quitGame() { //there is currently no need for this, reserved for future game implementation
-        if (gameActive) {
-            gameActive = false;
-        }
-    }
-
-    public void endChat() { //removes users,messages and sets game state to false
-        users.clear();
-        messages.clear();
-        gameActive = false;
-    }
-
     public List<String> getUsers() {
         return users;
     }
@@ -62,15 +37,11 @@ public class Chatroom {
         return messages;
     }
 
-    public Integer getChatroomId(){
+    public Integer getId(){
         return chatroomId;
     }
 
     public String getChatroomName(){
         return chatroomName;
-    }
-
-    public boolean isGameActive() {
-        return gameActive;
     }
 }
