@@ -13,7 +13,7 @@ public class ChatManager {
 
     private ChatManager() {
         userManager = UserManager.getInstance();
-        this.createRoom("testRoom", List.of(userManager.getUser("testUser1"), userManager.getUser("testUser2")));
+        chatrooms = List.of(new Chatroom("testRoom", List.of(userManager.getUser("testUser1"), userManager.getUser("testUser2"))));
     }
     public static synchronized ChatManager getInstance() {
         if (instance == null) {
@@ -24,7 +24,15 @@ public class ChatManager {
 
     public int createRoom(String roomName,List<User> users) {
         Chatroom room = new Chatroom(roomName, users);
+        this.chatrooms.add(room);
         return room.getId();
+    }
+
+    public Chatroom getRoomByName(String roomName) {
+        return chatrooms.stream()
+                .filter(room -> room.getChatroomName().equals(roomName))
+                .findFirst()
+                .orElse(null);
     }
 
     private void deleteRoom(int roomId) {

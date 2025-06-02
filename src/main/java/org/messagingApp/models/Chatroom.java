@@ -15,6 +15,11 @@ public class Chatroom {
         this.users = new ArrayList<String>();
         this.users.addAll(users.stream().map(User::getUsername).toList());
         this.messages = new ArrayList<Message>();
+        this.addMessage(new Message("ghost", "Welcome to " + chatroomName + "!")); //adds welcome message
+    }
+
+    public void addMessage(Message message) { //adds message to chatroom
+        messages.add(message);
     }
 
     public void addUser(String username) { //if user is not in group,they are added

@@ -15,8 +15,8 @@ public class UserManager {
     private static UserManager instance;
 
     private UserManager() {
-        users.put("testUser", UserFactory.createUser("testUser", null, "123")); 
-        users.put("testUser2", UserFactory.createUser("testUser2", null, "123")); 
+        users.put("testUser1", UserFactory.createUser("testUser1", "1", "123")); 
+        users.put("testUser2", UserFactory.createUser("testUser2", "1", "123")); 
     }
 
     public Map<String, User> getUsers() {

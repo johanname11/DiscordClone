@@ -12,7 +12,7 @@ public class Message {
         this.timestamp = LocalDateTime.now();
     }
 
-    public Message(String sender, String recipient, String content) {
+    public Message(String sender, String content) {
         this.sender = sender;
         this.content = content;
         this.timestamp = LocalDateTime.now();
