@@ -14,17 +14,21 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
   private static final Logger logger = LoggerFactory.getLogger(WebSocketConfig.class);
 
-  @Override
-  public void configureMessageBroker(MessageBrokerRegistry config) {
-    logger.info("Configuring message broker...");
-    config.enableSimpleBroker("/topic");
-    config.setApplicationDestinationPrefixes("/app");
-  }
+
 
   @Override
   public void registerStompEndpoints(StompEndpointRegistry registry) {
-    logger.info("Registering STOMP endpoints...");
-    registry.addEndpoint("/messaging-websocket");
+    registry.addEndpoint("/ws") // your STOMP endpoint
+            .setHandshakeHandler(new CustomHandshakeHandler()) // 👈 here
+            .setAllowedOriginPatterns("*")
+            .withSockJS(); // or .withSockJS() if you’re using it
+  }
+
+  @Override
+  public void configureMessageBroker(MessageBrokerRegistry config) {
+    config.setApplicationDestinationPrefixes("/app"); // matches @MessageMapping
+    config.enableSimpleBroker("/topic", "/queue");
+    config.setUserDestinationPrefix("/user"); // needed for convertAndSendToUser
   }
 
 }
