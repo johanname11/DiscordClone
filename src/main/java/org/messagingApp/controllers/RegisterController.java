@@ -18,6 +18,7 @@ public class RegisterController {
         return "register"; // Spring erwartet register.html im templates Ordner
     }
 
+
     @PostMapping("/register")
     public String registerUser(@RequestParam String username,
                                @RequestParam String email,

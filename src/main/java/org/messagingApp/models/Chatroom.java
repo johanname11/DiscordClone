@@ -1,37 +1,35 @@
 package org.messagingApp.models;
+
 import java.util.ArrayList;
 import java.util.List;
 
 public class Chatroom {
 
-    private Integer chatroomId; //ID to make rooms unique, thus allowing duplicate names
-    private String chatroomName;
-    private List<String> users;
-    private List<Message> messages;
+    private final long chatroomId; // Long für Konsistenz
+    private final String chatroomName;
+    private final List<String> users;
+    private final List<Message> messages;
 
-    public Chatroom(String chatroomName, List<User> users) {
-        this.chatroomId = (int) (Math.random() * 10000); //replace with a proper ID generation strategy
+    public Chatroom(String chatroomName, List<String> usernames) {
+        this.chatroomId = (long) (Math.random() * 10000); // Achtung: Nur temporär!
         this.chatroomName = chatroomName;
-        this.users = new ArrayList<String>();
-        this.users.addAll(users.stream().map(User::getUsername).toList());
-        this.messages = new ArrayList<Message>();
-        this.addMessage(new Message("ghost", "Welcome to " + chatroomName + "!")); //adds welcome message
+        this.users = new ArrayList<>(usernames);
+        this.messages = new ArrayList<>();
+        this.addMessage(new Message("ghost", "Welcome to " + chatroomName + "!"));
     }
 
-    public void addMessage(Message message) { //adds message to chatroom
+    public void addMessage(Message message) {
         messages.add(message);
     }
 
-    public void addUser(String username) { //if user is not in group,they are added
+    public void addUser(String username) {
         if (!users.contains(username)) {
             users.add(username);
         }
     }
 
-    public void removeUser(String username) { //checks if user is in group and removes them
-        if (users.contains(username)) {
-            users.remove(username);
-        }
+    public void removeUser(String username) {
+        users.remove(username);
     }
 
     public List<String> getUsers() {
@@ -42,11 +40,15 @@ public class Chatroom {
         return messages;
     }
 
-    public Integer getId(){
+    public long getId() {
         return chatroomId;
     }
 
-    public String getChatroomName(){
+    public String getChatroomName() {
         return chatroomName;
+    }
+
+    public boolean isGroup() {
+        return users.size() > 2;
     }
 }

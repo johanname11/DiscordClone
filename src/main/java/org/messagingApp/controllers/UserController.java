@@ -18,11 +18,12 @@ public class UserController {
     private UserManager userManager;
     private UserService userService;
 
-    @Autowired
+    //ist nicht autowired
     public UserController () {
         this.userService = new UserService();
         this.userManager = UserManager.getInstance();
     }
+
 
     @GetMapping("/search")
     public List<String> searchUsers(@RequestParam("query") String query) {

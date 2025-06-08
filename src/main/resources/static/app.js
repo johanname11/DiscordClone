@@ -221,6 +221,61 @@ document.addEventListener('DOMContentLoaded', function () {
         console.error('Search input or results container not found.');
         return;
     }
+    // Chatrooms laden
+    function loadChatrooms(username) {
+        fetch(`/api/chat/user?username=${encodeURIComponent(username)}`)
+            .then(res => res.json())
+            .then(rooms => {
+                const list = document.getElementById("chatroomList");
+                list.innerHTML = '';
+                rooms.forEach(room => {
+                    const li = document.createElement("li");
+                    li.textContent = room.chatroomName;
+                    li.style.cursor = 'pointer';
+                    li.onclick = () => loadMessages(room.chatroomName);
+                    list.appendChild(li);
+                });
+            })
+            .catch(err => console.error("Fehler beim Laden der Chatrooms:", err));
+    }
+
+// Nachrichten eines Chatrooms laden
+    function loadMessages(roomName) {
+        fetch(`/api/chat/${encodeURIComponent(roomName)}/messages`)
+            .then(res => res.json())
+            .then(messages => {
+                const ul = document.getElementById("messages");
+                ul.innerHTML = '';
+                messages.forEach(msg => {
+                    const li = document.createElement("li");
+                    li.textContent = msg;
+                    ul.appendChild(li);
+                });
+            })
+            .catch(err => console.error("Fehler beim Laden der Nachrichten:", err));
+    }
+
+// Chatroom erstellen
+    document.getElementById("createRoomBtn").addEventListener("click", () => {
+        const roomName = document.getElementById("newRoomName").value.trim();
+        if (!roomName) return alert("Bitte gib einen Raumnamen ein.");
+
+        fetch("/api/chat/create", {
+            method: "POST",
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ roomName, username: sender })
+        })
+            .then(res => {
+                if (res.ok) {
+                    loadChatrooms(sender);
+                    alert("Chatroom erstellt.");
+                    document.getElementById("newRoomName").value = "";
+                } else {
+                    alert("Fehler beim Erstellen des Chatrooms.");
+                }
+            });
+    });
+
 
     input.addEventListener('input', function () {
         const query = input.value.trim();
