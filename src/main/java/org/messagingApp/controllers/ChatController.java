@@ -5,15 +5,13 @@ import org.messagingApp.ChatManager;
 import org.messagingApp.UserManager;
 import org.messagingApp.models.*;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 import jakarta.websocket.server.PathParam;
 
 import java.util.List;
+import java.util.Map;
 
 
 @RequestMapping("/api/chat")//this is the endpoint
@@ -43,9 +41,8 @@ public class ChatController {
 // creates new chatroom
     @PostMapping("/direct")
     public Chatroom createDirectChat(@RequestBody List<String> participants) {
-        return ChatManager.createDirectChat(participants);
+        return chatManager.createDirectChat(participants); // Use instance method
     }
-
     @GetMapping("/user-chats")
     public List<Chatroom> getAllChatsForUser(@RequestParam String username) {
         return chatManager.getAllChatsForUser(username);

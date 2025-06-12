@@ -31,6 +31,4 @@ public class RegisterController {
             return "redirect:/register?error=userexists";
         }
     }
-
-
 }

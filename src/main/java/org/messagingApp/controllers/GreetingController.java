@@ -23,6 +23,4 @@ public class GreetingController {
     logger.info("Sending greeting: {}", response.getContent());
     return response;
   }
-
-
 }

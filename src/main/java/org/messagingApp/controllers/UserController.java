@@ -23,8 +23,6 @@ public class UserController {
         this.userService = new UserService();
         this.userManager = UserManager.getInstance();
     }
-
-
     @GetMapping("/search")
     public List<String> searchUsers(@RequestParam("query") String query) {
         return userService.searchUsers(query);

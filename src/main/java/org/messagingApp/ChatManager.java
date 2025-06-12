@@ -1,9 +1,10 @@
 package org.messagingApp;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import
+import java.util.*;
+import java.util.concurrent.atomic.AtomicLong;
+
+import com.sun.org.slf4j.internal.Logger;
+import com.sun.org.slf4j.internal.LoggerFactory;
 import org.messagingApp.models.Chatroom;
 import org.messagingApp.models.User;
 
@@ -20,47 +21,54 @@ public class ChatManager {
     private UserManager userManager;
 
     private ChatManager() {
-        userManager = UserManager.getInstance();
-        chatrooms = List.of(new Chatroom("testRoom", List.of(userManager.getUser("testUser1"), userManager.getUser("testUser2"))));
+       // userManager = UserManager.getInstance();
+
+        /*chatrooms = List.of(new Chatroom("testRoom", List.of(
+                userManager.getUser("testUser1").getUsername(),
+                userManager.getUser("testUser2").getUsername()
+        )));*/
+        chatrooms.add(new Chatroom("testRoom", List.of("testUser1", "testUser2")));
     }
     public static synchronized ChatManager getInstance() {
         if (instance == null) {
             instance = new ChatManager();
+
         }
         return instance;
     }
 
     // Erstelle oder finde bestehenden Direct Chat
-    public static Chatroom createDirectChat(List<String> participants) {
-        logger.info("Versuche DirectChat zu erstellen für Teilnehmer: {}", participants);
-
-        // Suche, ob Chat zwischen den gleichen zwei Teilnehmern bereits existiert
-        for (Chatroom dm : chatRooms.values()) {
-            if (!(dm instanceof GroupChatroom) &&
-                    new HashSet<>(dm.getUsers()).equals(new HashSet<>(participants))) {
-                logger.info("DirectChat existiert bereits: ID {}", dm.getId());
-                return dm;
+    public Chatroom createDirectChat(List<String> participants) {
+        // Check if a DM already exists between these users
+        for (Chatroom room : chatrooms) {
+            if (room.getUsers().containsAll(participants)) {
+                return room;
             }
         }
 
-        Long newId = idGenerator.incrementAndGet();
-        Chatroom dm = new Chatroom("DirectChat", participants); // oder: new DirectMessage(...)
-        chatRooms.put(newId, dm);
-
-        logger.info("Neuer DirectChat erstellt: ID {}, Teilnehmer {}", newId, participants);
-        return dm;
+        // If not, create a new one
+        Chatroom newRoom = new Chatroom("DM-" + participants, participants);
+        chatrooms.add(newRoom);
+        return newRoom;
     }
 
+    //create a room
+    /*
     public int createRoom(String roomName,List<User> users) {
         Chatroom room = new Chatroom(roomName, users);//create new object
-        this.chatrooms.add(room);//add to list of chatrooms
-        return room.getId();//return id
+        this.chatrooms.add(room); //add to list of chatrooms
+        return Math.toIntExact(room.getId());//return id
+    }*/
+    public int createRoom(String roomName, List<String> usernames) {
+        Chatroom room = new Chatroom(roomName, usernames); // This matches perfectly
+        this.chatrooms.add(room);
+        return Math.toIntExact(room.getId());
     }
 
 
     //all chats for a user
     public List<Chatroom> getAllChatsForUser(String username) {
-        logger.info("Hole alle Chats für Benutzer '{}'", username);
+   //     logger.info("Hole alle Chats für Benutzer '{}'", username);
 
         List<Chatroom> result = new ArrayList<>();
         for(Chatroom room : chatrooms) {
@@ -68,7 +76,7 @@ public class ChatManager {
             result.add(room);
         }
 
-        logger.info("Gefundene Chats für '{}' : {}", username, result.size());
+  //      logger.info("Gefundene Chats für '{}' : {}", username, result.size());
         return result;
     }
 
