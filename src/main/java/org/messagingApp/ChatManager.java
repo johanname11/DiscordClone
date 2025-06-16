@@ -1,17 +1,21 @@
 package org.messagingApp;
-
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
-import com.sun.org.slf4j.internal.Logger;
-import com.sun.org.slf4j.internal.LoggerFactory;
 import org.messagingApp.models.Chatroom;
-import org.messagingApp.models.User;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class ChatManager {
     private static ChatManager instance;
 
     private static final Logger logger = LoggerFactory.getLogger(ChatManager.class);
+
+
+
 
     private static final Map<Long, Chatroom> chatRooms = new HashMap<>();
     private static final AtomicLong idGenerator = new AtomicLong();
