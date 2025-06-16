@@ -1,69 +1,120 @@
-
 package org.messagingApp.controllers;
 
-import org.messagingApp.ChatManager;
-import org.messagingApp.UserManager;
-import org.messagingApp.models.*;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-import jakarta.websocket.server.PathParam;
-
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+import org.messagingApp.ChatManager;
+import org.messagingApp.models.Chatroom;
+import org.messagingApp.models.Message;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.messaging.handler.annotation.DestinationVariable;
+import org.springframework.messaging.handler.annotation.MessageMapping;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
-@RequestMapping("/api/chat")//this is the endpoint
+@RequestMapping("/api/chat") // this is the endpoint
 @RestController
 public class ChatController {
 
     private ChatManager chatManager;
 
-   // autowire muss weg
-    public ChatController() {
+    private static final Logger logger = LoggerFactory.getLogger(ChatController.class);
+
+    private final SimpMessagingTemplate messagingTemplate;
+
+    @Autowired
+    public ChatController(SimpMessagingTemplate messagingTemplate) {
         this.chatManager = ChatManager.getInstance();
+        this.messagingTemplate = messagingTemplate;
+        logger.info("ChatController initialized");
     }
 
-    // mapping wird hier gemacht mit api endpoints
-    @GetMapping("/{roomName}/messages")
-    public List<String> getMessages(@PathVariable("roomName") String roomName) {
-        Chatroom room = chatManager.getRoomByName(roomName);//manager wird ausgeführt
+    // Gibt Nachrichten für Raum mit id aus
+    @GetMapping("/{id}/messages")
+    public ResponseEntity<?> getMessages(@PathVariable("id") Long id) {
+        logger.info("Anfrage: Nachrichten für Raum mit ID {}", id);
+        Chatroom room = chatManager.getRoomById(id);
+
         if (room != null) {
-            //if exeist: chatroom will be shown! messages will load 
-            return room.getMessages().stream()//
-                    .map(Message::getContent)
-                    .toList();
+            logger.info("Raum {} gefunden, sende {} Nachrichten", id, room.getMessages().size());
+            return ResponseEntity.ok(room.getMessages());
         } else {
-            return List.of("NOT FOUND: " + roomName); // Return an empty list if the room does not exist
+            logger.warn("Raum mit ID {} nicht gefunden", id);
+            return ResponseEntity.badRequest().body(Map.of("error", "Room not found: " + id));
         }
     }
-// creates new chatroom
+
+    // Direktchat erstellen
     @PostMapping("/direct")
     public Chatroom createDirectChat(@RequestBody List<String> participants) {
-        return chatManager.createDirectChat(participants); // Use instance method
+        logger.info("Erstelle Direktchat für Teilnehmer: {}", participants);
+        Chatroom chatroom = chatManager.createDirectChat(participants);
+        logger.info("Direktchat erstellt mit Name {}", chatroom.getChatroomName());
+        return chatroom;
     }
+
+    // Alle Chats für User holen
     @GetMapping("/user-chats")
     public List<Chatroom> getAllChatsForUser(@RequestParam String username) {
+        logger.info("Hole alle Chats für User '{}'", username);
         return chatManager.getAllChatsForUser(username);
     }
 
+    // Gruppenchat erstellen
     @PostMapping("/create")
     public ResponseEntity<String> createRoom(@RequestBody Map<String, String> payload) {
         String roomName = payload.get("roomName");
         String username = payload.get("username");
 
+        logger.info("Erstelle neuen Gruppenchat mit Name '{}' und Nutzer '{}'", roomName, username);
+
         if (roomName == null || username == null) {
+            logger.warn("Fehlende Parameter: roomName oder username");
             return ResponseEntity.badRequest().body("Missing roomName or username");
         }
 
-        chatManager.createRoom(roomName, List.of(username));
-        return ResponseEntity.ok("Room created");
+        int roomId = chatManager.createRoom(roomName, List.of(username));
+        logger.info("Gruppenchat '{}' erstellt mit ID {}", roomName, roomId);
+        return ResponseEntity.ok("\"Room created with ID:" + roomId);
     }
 
-    @GetMapping("/user")
+    @MessageMapping("/chat/{roomName}")
+    public void handleMessage(@DestinationVariable String roomName, Message message) {
+        logger.info("Empfange Nachricht für Raum '{}': {}: {}", roomName, message.getSender(), message.getContent());
+        message.setTimestamp(LocalDateTime.now());
+
+        Chatroom room = chatManager.getRoomByName(roomName);
+        if (room != null) {
+            room.addMessage(message);
+            messagingTemplate.convertAndSend("/topic/" + roomName, message);
+            logger.info("Nachricht an Raum '{}' gesendet", roomName);
+        } else {
+            logger.warn("Raum '{}' nicht gefunden. Nachricht nicht gesendet.", roomName);
+        }
+    }
+
+    @MessageMapping("/direct/{recipientUsername}")
+    public void handleDirectMessage(@DestinationVariable String recipientUsername, Message message) {
+        logger.info("Direktnachricht an '{}': {}: {}", recipientUsername, message.getSender(), message.getContent());
+        message.setTimestamp(LocalDateTime.now());
+
+        // Nachricht nur an den Empfänger schicken
+        messagingTemplate.convertAndSendToUser(recipientUsername, "/queue/messages", message);
+    }
+    // Für Suche
+    @GetMapping("/user/chatrooms")
     public List<Chatroom> getUserRooms(@RequestParam("username") String username) {
+        logger.info("Hole Chatrooms für User '{}'", username);
         return chatManager.getAllChatsForUser(username);
     }
-    //
 }

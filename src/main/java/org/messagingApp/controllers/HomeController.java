@@ -7,11 +7,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class HomeController {
 
+    
+
     @GetMapping("/")
-    public String redirectToRegister() {
-        // This redirects to register.html from /static folder
-        return "redirect:/register.html";
+    public String redirectToIndex() {
+        return "redirect:/index.html";
     }
 }
+
 
 

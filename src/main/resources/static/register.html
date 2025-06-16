@@ -26,5 +26,31 @@
     document.write("<p style='color:red;'>User already exists!</p>");
   }
 </script>
+
+  
+
+<script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+
+<script>
+   function handleRegisterSubmit(event) {
+    event.preventDefault();
+
+    const formData = new FormData(event.target);
+    const username = formData.get("username");
+
+    fetch("/register", {
+      method: "POST",
+      body: formData
+    }).then(response => {
+      if (response.redirected) {
+        window.location.href = response.url;
+      } else {
+        alert("Registrierung fehlgeschlagen.");
+      }
+    });
+  }
+  document.querySelector("form").addEventListener("submit", handleRegisterSubmit);
+</script>
 </body>
 </html>

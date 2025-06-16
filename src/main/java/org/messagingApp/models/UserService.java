@@ -1,30 +1,32 @@
 package org.messagingApp.models;
 
-import org.messagingApp.UserManager;
-import org.springframework.stereotype.Service;
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
+
+import org.messagingApp.UserManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
 
 @Service
 public class UserService {
 
+    private static final Logger logger = LoggerFactory.getLogger(UserService.class);
+
     UserManager userManager = UserManager.getInstance();
 
-    public void printAllUsernames() {
-        Map<String, User> users = userManager.getUsers();
-
-        for (String username : users.keySet()) {
-            System.out.println("User: " + username);
-        }
+    public List<String> printAllUsernames() {
+        List<String> usernames = new ArrayList<>(userManager.getUsers().keySet());
+        logger.info("Alle Benutzernamen abgerufen, Anzahl: {}", usernames.size());
+        return usernames;
     }
 
     public List<String> searchUsers(String query) {
-        return userManager.getUsers().keySet().stream()
+        List<String> result = userManager.getUsers().keySet().stream()
                 .filter(username -> username.toLowerCase().contains(query.toLowerCase()))
                 .collect(Collectors.toList());
+        logger.info("Benutzersuche mit Query '{}', Treffer: {}", query, result.size());
+        return result;
     }
-
 }
-

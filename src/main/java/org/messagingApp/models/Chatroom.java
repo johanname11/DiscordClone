@@ -3,33 +3,47 @@ package org.messagingApp.models;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 public class Chatroom {
+
+    private static final Logger logger = LoggerFactory.getLogger(Chatroom.class);
 
     private final long chatroomId; // Long für Konsistenz
     private final String chatroomName;
     private final List<String> users;
     private final List<Message> messages;
 
-    public Chatroom(String chatroomName, List<String> usernames) {
-        this.chatroomId = (long) (Math.random() * 10000); // Achtung: Nur temporär!
+    public Chatroom(long id, String chatroomName, List<String> usernames) {
+        this.chatroomId = id;
         this.chatroomName = chatroomName;
         this.users = new ArrayList<>(usernames);
         this.messages = new ArrayList<>();
         this.addMessage(new Message("ghost", "Welcome to " + chatroomName + "!"));
+        logger.info("Chatroom '{}' (ID: {}) created with users: {}", chatroomName, id, usernames);
     }
 
     public void addMessage(Message message) {
         messages.add(message);
+        logger.info("Message added to chatroom '{}': {}: {}", chatroomName, message.getSender(), message.getContent());
     }
 
     public void addUser(String username) {
         if (!users.contains(username)) {
             users.add(username);
+            logger.info("User '{}' added to chatroom '{}'", username, chatroomName);
+        } else {
+            logger.warn("User '{}' already in chatroom '{}'", username, chatroomName);
         }
     }
 
     public void removeUser(String username) {
-        users.remove(username);
+        if (users.remove(username)) {
+            logger.info("User '{}' removed from chatroom '{}'", username, chatroomName);
+        } else {
+            logger.warn("User '{}' not found in chatroom '{}'", username, chatroomName);
+        }
     }
 
     public List<String> getUsers() {

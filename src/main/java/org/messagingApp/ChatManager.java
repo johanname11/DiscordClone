@@ -1,4 +1,5 @@
 package org.messagingApp;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -14,88 +15,95 @@ public class ChatManager {
 
     private static final Logger logger = LoggerFactory.getLogger(ChatManager.class);
 
-
-
-
     private static final Map<Long, Chatroom> chatRooms = new HashMap<>();
     private static final AtomicLong idGenerator = new AtomicLong();
 
-    //
     private List<Chatroom> chatrooms; //list with rooms
     private UserManager userManager;
 
     private ChatManager() {
-       // userManager = UserManager.getInstance();
-
-        /*chatrooms = List.of(new Chatroom("testRoom", List.of(
-                userManager.getUser("testUser1").getUsername(),
-                userManager.getUser("testUser2").getUsername()
-        )));*/
-        chatrooms.add(new Chatroom("testRoom", List.of("testUser1", "testUser2")));
+        userManager = UserManager.getInstance();
+        
+        chatrooms = new ArrayList<>();
+        chatrooms.add(new Chatroom(idGenerator.getAndIncrement(), "testRoom", List.of("testUser1", "testUser2")));
+        logger.info("ChatManager initialisiert mit einem Test-Chatroom.");
     }
+
     public static synchronized ChatManager getInstance() {
         if (instance == null) {
             instance = new ChatManager();
-
+            logger.info("ChatManager Singleton-Instanz erstellt.");
         }
         return instance;
     }
 
     // Erstelle oder finde bestehenden Direct Chat
     public Chatroom createDirectChat(List<String> participants) {
-        // Check if a DM already exists between these users
+        logger.info("Versuche, Direct Chat für Teilnehmer {} zu erstellen oder zu finden.", participants);
+
         for (Chatroom room : chatrooms) {
-            if (room.getUsers().containsAll(participants)) {
+            if (room.getUsers().containsAll(participants) && participants.containsAll(room.getUsers())) {
+                logger.info("Direkter Chat bereits vorhanden: {}", room.getChatroomName());
                 return room;
             }
         }
 
-        // If not, create a new one
-        Chatroom newRoom = new Chatroom("DM-" + participants, participants);
+        long newId = idGenerator.getAndIncrement();
+        Chatroom newRoom = new Chatroom(newId, "DM-" + participants, participants);
         chatrooms.add(newRoom);
+        logger.info("Neuer Direct Chat erstellt: {} mit ID {}", newRoom.getChatroomName(), newId);
         return newRoom;
     }
 
-    //create a room
-    /*
-    public int createRoom(String roomName,List<User> users) {
-        Chatroom room = new Chatroom(roomName, users);//create new object
-        this.chatrooms.add(room); //add to list of chatrooms
-        return Math.toIntExact(room.getId());//return id
-    }*/
+    // create group chat
     public int createRoom(String roomName, List<String> usernames) {
-        Chatroom room = new Chatroom(roomName, usernames); // This matches perfectly
-        this.chatrooms.add(room);
+        long newId = idGenerator.getAndIncrement();
+        Chatroom room = new Chatroom(newId, roomName, usernames);
+        chatrooms.add(room);
+        logger.info("Neuer Gruppenchat erstellt: {} mit ID {} und Nutzern {}", roomName, newId, usernames);
         return Math.toIntExact(room.getId());
     }
 
+    public Chatroom getRoomById(long id) {
+        logger.info("Suche Chatroom mit ID {}", id);
+        for (Chatroom room : chatrooms) {
+            if (room.getId() == id) {
+                logger.info("Chatroom gefunden: {}", room.getChatroomName());
+                return room;
+            }
+        }
+        logger.warn("Kein Chatroom mit ID {} gefunden.", id);
+        return null;
+    }
 
-    //all chats for a user
     public List<Chatroom> getAllChatsForUser(String username) {
-   //     logger.info("Hole alle Chats für Benutzer '{}'", username);
+        logger.info("Hole alle Chats für Benutzer '{}'", username);
 
         List<Chatroom> result = new ArrayList<>();
-        for(Chatroom room : chatrooms) {
-
-            result.add(room);
+        for (Chatroom room : chatrooms) {
+            if (room.getUsers() != null && room.getUsers().contains(username)) {
+                result.add(room);
+            }
         }
 
-  //      logger.info("Gefundene Chats für '{}' : {}", username, result.size());
+        logger.info("Gefundene Chats für '{}' : {}", username, result.size());
         return result;
     }
 
-
     public Chatroom getRoomByName(String roomName) {
-
+        logger.info("Suche Chatroom mit Namen '{}'", roomName);
         return chatrooms.stream()
                 .filter(room -> room.getChatroomName().equals(roomName))
                 .findFirst()
-                .orElse(null);
+                .orElseGet(() -> {
+                    logger.warn("Kein Chatroom mit Namen '{}' gefunden.", roomName);
+                    return null;
+                });
     }
 
     private void deleteRoom(int roomId) {
-        // Logic to delete a chat room
+        // Logik zum Löschen eines Chatrooms
+        logger.info("Lösche Chatroom mit ID {}", roomId);
+        // ...
     }
-
-
 }

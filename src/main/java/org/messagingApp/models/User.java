@@ -1,6 +1,12 @@
 package org.messagingApp.models;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 public class User {
+
+    private static final Logger logger = LoggerFactory.getLogger(User.class);
+
     private String username;
     private String email;
     private String password;
@@ -9,6 +15,7 @@ public class User {
         this.username = username;
         this.email = email;
         this.password = password;
+        logger.info("Neuer User erstellt: username='{}', email='{}'", username, email);
     }
 
     public String getUsername() {
@@ -16,6 +23,7 @@ public class User {
     }
 
     public void setUsername(String username) {
+        logger.debug("Username geändert von '{}' zu '{}'", this.username, username);
         this.username = username;
     }
 
@@ -24,6 +32,7 @@ public class User {
     }
 
     public void setEmail(String email) {
+        logger.debug("Email geändert von '{}' zu '{}'", this.email, email);
         this.email = email;
     }
 
@@ -32,9 +41,8 @@ public class User {
     }
 
     public void setPassword(String password) {
+        logger.debug("Passwort geändert für User '{}'", username);
         this.password = password;
     }
 
-    // Getters and setters...
 }
-
