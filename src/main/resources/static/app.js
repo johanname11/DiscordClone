@@ -138,15 +138,19 @@ function displayMessage(msg) {
 function sendMessage() {
   const content = document.getElementById("messageInput").value;
 
-  if (!currentRoom || !stompClient) return;
+  if (!currentRoomId || !stompClient) return;
 
   stompClient.send(`/app/chat/${currentRoom}`, {}, JSON.stringify({
     sender: currentUser,
-    content: content
+    content: content,
+    timestamp: new Date().toISOString()
   }));
 
   document.getElementById("messageInput").value = "";
+
 }
+
+
 
 // Gruppenchat erstellen
 function createGroup() {

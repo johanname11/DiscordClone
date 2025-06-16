@@ -23,7 +23,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     registry.addEndpoint("/ws") // your STOMP endpoint
             .setHandshakeHandler(new CustomHandshakeHandler()) 
             .setAllowedOriginPatterns("*")
-            .withSockJS(); // or .withSockJS() if you’re using it
+            .withSockJS(); //
   }
 
   @Override

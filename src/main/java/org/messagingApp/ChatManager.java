@@ -101,6 +101,8 @@ public class ChatManager {
                 });
     }
 
+
+    //noch leer
     private void deleteRoom(int roomId) {
         // Logik zum Löschen eines Chatrooms
         logger.info("Lösche Chatroom mit ID {}", roomId);

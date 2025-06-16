@@ -20,7 +20,6 @@ public class Chatroom {
         this.chatroomName = chatroomName;
         this.users = new ArrayList<>(usernames);
         this.messages = new ArrayList<>();
-        this.addMessage(new Message("ghost", "Welcome to " + chatroomName + "!"));
         logger.info("Chatroom '{}' (ID: {}) created with users: {}", chatroomName, id, usernames);
     }
 

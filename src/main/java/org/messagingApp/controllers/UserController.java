@@ -21,7 +21,7 @@ public class UserController {
     private UserManager userManager;
     private UserService userService;
 
-    @Autowired
+    //@Autowired
     public UserController() {
         this.userService = new UserService();
         this.userManager = UserManager.getInstance();
