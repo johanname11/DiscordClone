@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Collectors;
 
 import org.messagingApp.models.Chatroom;
 import org.slf4j.Logger;
@@ -37,6 +38,7 @@ public class ChatManager {
         return instance;
     }
 
+
     // Erstelle oder finde bestehenden Direct Chat
     public Chatroom createDirectChat(List<String> participants) {
         logger.info("Versuche, Direct Chat für Teilnehmer {} zu erstellen oder zu finden.", participants);
@@ -49,13 +51,14 @@ public class ChatManager {
         }
 
         long newId = idGenerator.getAndIncrement();
-        Chatroom newRoom = new Chatroom(newId, "DM-" + participants, participants);
+        String name = "DM-" + String.join("-", participants);
+        Chatroom newRoom = new Chatroom(newId, name, participants);
         chatrooms.add(newRoom);
         logger.info("Neuer Direct Chat erstellt: {} mit ID {}", newRoom.getChatroomName(), newId);
         return newRoom;
     }
 
-    // create group chat
+    // create group chat --> benennung ändern
     public int createRoom(String roomName, List<String> usernames) {
         long newId = idGenerator.getAndIncrement();
         Chatroom room = new Chatroom(newId, roomName, usernames);
@@ -76,18 +79,14 @@ public class ChatManager {
         return null;
     }
 
+
     public List<Chatroom> getAllChatsForUser(String username) {
         logger.info("Hole alle Chats für Benutzer '{}'", username);
 
-        List<Chatroom> result = new ArrayList<>();
-        for (Chatroom room : chatrooms) {
-            if (room.getUsers() != null && room.getUsers().contains(username)) {
-                result.add(room);
-            }
-        }
+        return chatrooms.stream()
+                .filter(room -> room.getUsers() != null && room.getUsers().contains(username))
+                .collect(Collectors.toList());
 
-        logger.info("Gefundene Chats für '{}' : {}", username, result.size());
-        return result;
     }
 
     public Chatroom getRoomByName(String roomName) {

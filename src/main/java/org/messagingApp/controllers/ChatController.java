@@ -26,6 +26,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class ChatController {
 
+
+
     private ChatManager chatManager;
 
     private static final Logger logger = LoggerFactory.getLogger(ChatController.class);
@@ -85,7 +87,8 @@ public class ChatController {
 
         int roomId = chatManager.createRoom(roomName, List.of(username));
         logger.info("Gruppenchat '{}' erstellt mit ID {}", roomName, roomId);
-        return ResponseEntity.ok("\"Room created with ID:" + roomId);
+        return ResponseEntity.ok("Room created with ID: " + roomId);
+
     }
 
     @MessageMapping("/chat/{roomName}")
