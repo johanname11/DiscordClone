@@ -21,12 +21,27 @@ public class UserController {
     private UserManager userManager;
     private UserService userService;
 
+    /*
     //@Autowired
     public UserController() {
         this.userService = new UserService();
         this.userManager = UserManager.getInstance();
         logger.info("UserController initialized");
+    }*/
+
+    // Konstruktor für Tests oder manuelles Wiring
+    public UserController(UserService userService, UserManager userManager) {
+        this.userService = userService;
+        this.userManager = userManager;
     }
+    // Default-Konstruktor für Produktion
+    public UserController() {
+        this(new UserService(), UserManager.getInstance());
+    }
+
+
+
+
 
     @GetMapping("/search")
     public List<String> searchUsers(@RequestParam("query") String query) {
@@ -40,7 +55,7 @@ public class UserController {
     public List<String> getAllUsers() {
         logger.info("Abruf aller Usernamen");
         List<String> allUsers = userService.printAllUsernames();
-        logger.info("Insgesamt {} User gefunden", allUsers.size());
+        logger.info("Insgesamt {} User gefunden", (allUsers == null ? "null" : allUsers.size()));
         return allUsers;
     }
 }

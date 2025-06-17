@@ -35,9 +35,14 @@ public class UserManager {
     }
 
     public boolean registerUser(String username, String email, String password) {
+
+        if (username == null || email == null || password == null) {
+            logger.warn("Registrierung fehlgeschlagen: Einer der Parameter ist null.");
+            throw new NullPointerException("Username, Email und Passwort dürfen nicht null sein.");
+        }
         if (users.containsKey(username)) {
             logger.warn("Registrierungsversuch fehlgeschlagen: Benutzer '{}' existiert bereits.", username);
-            return false; // user already exists
+            return false;
         }
         User user = UserFactory.createUser(username, email, password);
         users.put(username, user);

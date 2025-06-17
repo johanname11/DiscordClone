@@ -16,12 +16,25 @@ public class UserService {
 
     UserManager userManager = UserManager.getInstance();
 
+    // Neuer Konstruktor zur Injektion für Tests
+    public UserService(UserManager userManager) {
+        this.userManager = userManager;
+    }
+
+    // Default-Konstruktor für Prod-Code
+    public UserService() {
+        this(UserManager.getInstance());
+    }
     public List<String> printAllUsernames() {
         List<String> usernames = new ArrayList<>(userManager.getUsers().keySet());
         logger.info("Alle Benutzernamen abgerufen, Anzahl: {}", usernames.size());
         return usernames;
     }
 
+    // In UserService.java
+    public boolean registerUser(String username, String email, String password) {
+        return userManager.registerUser(username, email, password);
+    }
     public List<String> searchUsers(String query) {
         List<String> result = userManager.getUsers().keySet().stream()
                 .filter(username -> username.toLowerCase().contains(query.toLowerCase()))

@@ -15,9 +15,15 @@ public class RegisterController {
     private static final Logger logger = LoggerFactory.getLogger(RegisterController.class);
 
     // mit Singleton gearbeitet
+    // warum bruahce ich das ?
     public RegisterController() {
         this.userManager = UserManager.getInstance();
         logger.info("RegisterController initialized");
+    }
+
+    // Konstruktor für Tests
+    public RegisterController(UserManager userManager) {
+        this.userManager = userManager;
     }
 
     @GetMapping("/register")
@@ -30,6 +36,15 @@ public class RegisterController {
     public String registerUser(@RequestParam String username,
                                @RequestParam String email,
                                @RequestParam String password) {
+
+        // **Hier die Validierung ganz am Anfang**
+        if (username == null || username.trim().isEmpty() ||
+                email == null || email.trim().isEmpty() ||
+                password == null || password.trim().isEmpty()) {
+            logger.warn("Registrierung fehlgeschlagen: Ungültige Eingaben");
+            return "redirect:/register?error=invalid";
+        }
+
         logger.info("Registrierungsversuch: username={}, email={}", username, email);
 
         boolean registered = userManager.registerUser(username, email, password);
@@ -41,5 +56,7 @@ public class RegisterController {
             logger.warn("Registrierung fehlgeschlagen: Benutzer '{}' existiert bereits", username);
             return "redirect:/register?error=userexists";
         }
+
+
     }
 }
