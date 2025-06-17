@@ -23,7 +23,7 @@ public class ChatManager {
     private UserManager userManager;
 
     private ChatManager() {
-        userManager = UserManager.getInstance();
+        userManager = UserManager.getInstance();// singleton muster
         
         chatrooms = new ArrayList<>();
         chatrooms.add(new Chatroom(idGenerator.getAndIncrement(), "testRoom", List.of("testUser1", "testUser2")));
@@ -43,6 +43,7 @@ public class ChatManager {
     public Chatroom createDirectChat(List<String> participants) {
         logger.info("Versuche, Direct Chat für Teilnehmer {} zu erstellen oder zu finden.", participants);
 
+        // chatroom already exists ?
         for (Chatroom room : chatrooms) {
             if (room.getUsers().containsAll(participants) && participants.containsAll(room.getUsers())) {
                 logger.info("Direkter Chat bereits vorhanden: {}", room.getChatroomName());
@@ -52,6 +53,7 @@ public class ChatManager {
 
         long newId = idGenerator.getAndIncrement();
         String name = "DM-" + String.join("-", participants);
+
         Chatroom newRoom = new Chatroom(newId, name, participants);
         chatrooms.add(newRoom);
         logger.info("Neuer Direct Chat erstellt: {} mit ID {}", newRoom.getChatroomName(), newId);
@@ -83,10 +85,13 @@ public class ChatManager {
     public List<Chatroom> getAllChatsForUser(String username) {
         logger.info("Hole alle Chats für Benutzer '{}'", username);
 
-        return chatrooms.stream()
+        List<Chatroom> result = chatrooms.stream()
                 .filter(room -> room.getUsers() != null && room.getUsers().contains(username))
                 .collect(Collectors.toList());
 
+        logger.info("Gefundene Chatrooms für '{}': {}", username, result.size());
+
+        return result;
     }
 
     public Chatroom getRoomByName(String roomName) {

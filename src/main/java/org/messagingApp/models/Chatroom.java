@@ -28,6 +28,10 @@ public class Chatroom {
         logger.info("Message added to chatroom '{}': {}: {}", chatroomName, message.getSender(), message.getContent());
     }
 
+    public void removeMessage(Message message) {
+        messages.remove(message);
+        logger.info("Message removed from chatroom '{}': {}: {}", chatroomName, message.getSender(), message.getContent());
+    }
     public void addUser(String username) {
         if (!users.contains(username)) {
             users.add(username);

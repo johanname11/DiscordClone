@@ -32,7 +32,8 @@ public class ChatController {
 
     private static final Logger logger = LoggerFactory.getLogger(ChatController.class);
 
-    private final SimpMessagingTemplate messagingTemplate;
+    private final SimpMessagingTemplate messagingTemplate;// spring boot objekt mit dem man nachrichten an den ChatController senden kann
+
 
     @Autowired
     public ChatController(SimpMessagingTemplate messagingTemplate) {
@@ -41,7 +42,14 @@ public class ChatController {
         logger.info("ChatController initialized");
     }
 
+    public ChatController(ChatManager chatManager, SimpMessagingTemplate messagingTemplate) {
+        this.chatManager = chatManager;
+        this.messagingTemplate = messagingTemplate;
+        logger.info("ChatController initialized with mocked ChatManager");
+    }
+
     // Gibt Nachrichten für Raum mit id aus
+    //http anwort mit sattuscode und header
     @GetMapping("/{id}/messages")
     public ResponseEntity<?> getMessages(@PathVariable("id") Long id) {
         logger.info("Anfrage: Nachrichten für Raum mit ID {}", id);
@@ -73,6 +81,7 @@ public class ChatController {
     }
 
     // Gruppenchat erstellen
+
     @PostMapping("/create")
     public ResponseEntity<String> createRoom(@RequestBody Map<String, String> payload) {
         String roomName = payload.get("roomName");

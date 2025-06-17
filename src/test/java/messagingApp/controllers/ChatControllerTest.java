@@ -1,20 +1,24 @@
 package messagingApp.controllers;
 
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.messagingApp.ChatManager;
 import org.messagingApp.controllers.ChatController;
 import org.messagingApp.models.Chatroom;
 import org.messagingApp.models.Message;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import org.springframework.http.ResponseEntity;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 
 public class ChatControllerTest {
 
@@ -36,7 +40,12 @@ public class ChatControllerTest {
         Message message = new Message("user1", "Hallo");
         mockRoom.addMessage(message);
 
-        when(chatManager.getRoomById(1L)).thenReturn(mockRoom);
+        ChatManager mockManager = mock(ChatManager.class);//mockmanager erstellen
+        when(mockManager.getRoomById(1L)).thenReturn(mockRoom);
+
+        SimpMessagingTemplate dummyTemplate = mock(SimpMessagingTemplate.class);
+
+        ChatController controller = new ChatController(mockManager, dummyTemplate);
 
         ResponseEntity<?> response = controller.getMessages(1L);
 
@@ -68,25 +77,45 @@ public class ChatControllerTest {
 
     @Test
     void testGetAllChatsForUser_returnsChatList() {
-        Chatroom chat1 = new Chatroom(3L, "room1", List.of("alice"));
-        Chatroom chat2 = new Chatroom(4L, "room2", List.of("alice"));
-        when(chatManager.getAllChatsForUser("alice")).thenReturn(List.of(chat1, chat2));
+        // Setup
+        ChatManager chatManager = ChatManager.getInstance();
 
-        List<Chatroom> result = controller.getAllChatsForUser("alice");
+        // Einen Test-Chat hinzufügen
+        chatManager.createRoom("room1", List.of("alice"));
+        chatManager.createRoom("room2", List.of("alice", "bob"));
+        chatManager.createRoom("room3", List.of("charlie")); // soll nicht erscheinen
 
+        // Methode testen
+        List<Chatroom> result = chatManager.getAllChatsForUser("alice");
+
+        // Überprüfen, ob die Anzahl der Chatrooms für "alice" korrekt ist
         assertEquals(2, result.size());
     }
 
+
     @Test
     void testCreateRoom_validData_returnsOk() {
+        // Mock-Daten
         Map<String, String> payload = Map.of("roomName", "Team", "username", "bob");
-        when(chatManager.createRoom("Team", List.of("bob"))).thenReturn(42);
 
+        // ChatManager mocken
+        ChatManager mockManager = mock(ChatManager.class);
+        when(mockManager.createRoom("Team", List.of("bob"))).thenReturn(42);
+
+        // SimpMessagingTemplate muss auch übergeben werden, kann leer sein
+        SimpMessagingTemplate dummyTemplate = mock(SimpMessagingTemplate.class);
+
+        // Controller mit Mocks initialisieren
+        ChatController controller = new ChatController(mockManager, dummyTemplate);
+
+        // Methode aufrufen
         ResponseEntity<String> response = controller.createRoom(payload);
 
+        // Prüfen, ob die Antwort korrekt ist
         assertEquals(200, response.getStatusCodeValue());
-        assertTrue(response.getBody().contains("Room created with ID:42"));
+        assertEquals("Room created with ID: 42", response.getBody());
     }
+
 
     @Test
     void testCreateRoom_missingData_returnsBadRequest() {
@@ -98,22 +127,23 @@ public class ChatControllerTest {
 
     @Test
     void testHandleMessage_validRoom_sendsMessage() {
+        String roomName = "devs";
         // Arrange
         SimpMessagingTemplate mockTemplate = mock(SimpMessagingTemplate.class);
         ChatController controller = new ChatController(mockTemplate);
 
         ChatManager chatManager = ChatManager.getInstance();
-        int roomId = chatManager.createRoom("devs", List.of("a"));
+        int roomId = chatManager.createRoom(roomName, List.of("a"));
         Chatroom room = chatManager.getRoomById(roomId);
 
         Message message = new Message("a", "Hallo");
 
         // Act
-        controller.handleMessage("devs", message);
+        controller.handleMessage(roomName, message);
 
         // Assert
         assertEquals(1, room.getMessages().size());
-        verify(mockTemplate).convertAndSend("/topic/devs", message); // optional: prüft Aufruf
+        verify(mockTemplate).convertAndSend("/topic/" + roomName, message); // optional: prüft Aufruf
     }
 
     @Test
@@ -137,12 +167,23 @@ public class ChatControllerTest {
 
     @Test
     void testGetUserRooms_returnsCorrectList() {
+        // Mock ChatManager & Template
+        ChatManager mockManager = mock(ChatManager.class);
+        SimpMessagingTemplate dummyTemplate = mock(SimpMessagingTemplate.class);
+
+        // Testdaten vorbereiten
         Chatroom room = new Chatroom(6L, "group", List.of("x"));
+        when(mockManager.getAllChatsForUser("x")).thenReturn(List.of(room));
 
-        when(chatManager.getAllChatsForUser("x")).thenReturn(List.of(room));
+        // Controller mit Mock initialisieren
+        ChatController controller = new ChatController(mockManager, dummyTemplate);
 
+        // Methode testen
         List<Chatroom> result = controller.getUserRooms("x");
 
+        // Assertion
         assertEquals(1, result.size());
+        assertEquals("group", result.get(0).getChatroomName());
     }
+
 }
