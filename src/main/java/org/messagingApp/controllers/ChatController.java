@@ -8,6 +8,7 @@ import org.messagingApp.ChatManager;
 import org.messagingApp.models.Chatroom;
 import org.messagingApp.models.Message;
 import org.messagingApp.repositories.ChatroomRepository;
+import org.messagingApp.repositories.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,12 +35,13 @@ public class ChatController {
     private static final Logger logger = LoggerFactory.getLogger(ChatController.class);
 
     private final SimpMessagingTemplate messagingTemplate;// spring boot objekt mit dem man nachrichten an den ChatController senden kann
+    private UserRepository userRepository;
 
 
     // changed: contruktor achanged to get chatroom respository
     @Autowired
-    public ChatController(SimpMessagingTemplate messagingTemplate, ChatroomRepository chatroomRepository) {
-        this.chatManager = ChatManager.getInstance(chatroomRepository);
+    public ChatController(SimpMessagingTemplate messagingTemplate, ChatroomRepository chatroomRepository, UserRepository userRepository) {
+        this.chatManager = ChatManager.getInstance(chatroomRepository,  userRepository );
         this.messagingTemplate = messagingTemplate;
     }
 
