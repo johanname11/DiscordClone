@@ -1,20 +1,26 @@
 package messagingApp.controllers;
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
-import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.messagingApp.ChatManager;
 import org.messagingApp.models.Chatroom;
+import org.messagingApp.repositories.ChatroomRepository;
+import org.messagingApp.repositories.UserRepository;
+import org.mockito.Mockito;
+
+import java.lang.reflect.Field;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class ChatManagerTest {
 
-    ChatManager chatManager;
+    private ChatManager chatManager;
 
-    // Hilfsmethode zum Zurücksetzen des Singletons für Test-Isolation
+    private ChatroomRepository chatroomRepositoryMock;
+    private UserRepository userRepositoryMock;
+
+    // Singleton zurücksetzen
     private void resetSingleton() throws Exception {
         Field instance = ChatManager.class.getDeclaredField("instance");
         instance.setAccessible(true);
@@ -24,7 +30,10 @@ public class ChatManagerTest {
     @BeforeEach
     void setup() throws Exception {
         resetSingleton();
-        chatManager = ChatManager.getInstance();
+        chatroomRepositoryMock = Mockito.mock(ChatroomRepository.class);
+        userRepositoryMock = Mockito.mock(UserRepository.class);
+        // Annahme: getInstance erwartet Repository-Instanzen
+        chatManager = ChatManager.getInstance(chatroomRepositoryMock, userRepositoryMock);
     }
 
     @Test
@@ -49,7 +58,7 @@ public class ChatManagerTest {
         Chatroom first = chatManager.createDirectChat(participants);
         Chatroom second = chatManager.createDirectChat(participants);
 
-        assertSame(first, second, "Das selbe Chatroom-Objekt sollte zurückgegeben werden");
+        assertSame(first, second);
     }
 
     @Test
@@ -60,7 +69,7 @@ public class ChatManagerTest {
         Chatroom chat1 = chatManager.createDirectChat(participants1);
         Chatroom chat2 = chatManager.createDirectChat(participants2);
 
-        assertSame(chat1, chat2, "Teilnehmer in anderer Reihenfolge erzeugen den selben Chat");
+        assertSame(chat1, chat2);
     }
 
     @Test
@@ -77,7 +86,7 @@ public class ChatManagerTest {
         List<String> users = List.of("alice", "bob", "carol");
         int id = chatManager.createRoom("GroupChat1", users);
 
-        Chatroom room = chatManager.getRoomById(id);
+        Chatroom room = chatManager.getRoomById((long) id);
         assertNotNull(room);
         assertEquals("GroupChat1", room.getChatroomName());
         assertTrue(room.getUsers().containsAll(users));
@@ -89,7 +98,7 @@ public class ChatManagerTest {
     void testGetRoomById_foundAndNotFound() {
         int id = chatManager.createRoom("TestRoom", List.of("user1"));
 
-        Chatroom room = chatManager.getRoomById(id);
+        Chatroom room = chatManager.getRoomById((long) id);
         assertNotNull(room);
         assertEquals("TestRoom", room.getChatroomName());
 

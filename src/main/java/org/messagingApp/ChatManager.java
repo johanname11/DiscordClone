@@ -85,6 +85,7 @@ public class ChatManager {
     }
 
 
+
     public Chatroom getRoomByName(String roomName) {
         logger.info("Suche Chatroom mit Namen '{}'", roomName);
         return chatroomRepository.findByChatroomName(roomName).orElse(null);
@@ -97,6 +98,7 @@ public class ChatManager {
                 .filter(room -> room.getUsers().contains(username))
                 .collect(Collectors.toList());
     }
+
 
 
     //noch leer
