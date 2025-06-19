@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 
 import org.messagingApp.models.Chatroom;
 import org.messagingApp.repositories.ChatroomRepository;
+import org.messagingApp.repositories.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -21,10 +22,10 @@ public class ChatManager {
     private static final AtomicLong idGenerator = new AtomicLong();
 
 
-    private ChatManager(ChatroomRepository chatroomRepository) {
+    private ChatManager(ChatroomRepository chatroomRepository, UserRepository userRepository) {
         this.chatroomRepository = chatroomRepository;
 
-        userManager = UserManager.getInstance();// singleton muster
+        userManager = UserManager.getInstance(userRepository);// singleton muster
 
         // Nur einmal einen Testchat speichern, wenn DB leer
         if (chatroomRepository.count() == 0) {
@@ -36,9 +37,9 @@ public class ChatManager {
     }
 
     // chatroomRepo isnterface addet
-    public static synchronized ChatManager getInstance(ChatroomRepository chatroomRepository) {
+    public static synchronized ChatManager getInstance(ChatroomRepository chatroomRepository, UserRepository userRepository) {
         if (instance == null) {
-            instance = new ChatManager(chatroomRepository);
+            instance = new ChatManager(chatroomRepository,userRepository);
             logger.info("ChatManager Singleton-Instanz erstellt.");
         }
         return instance;
@@ -99,9 +100,9 @@ public class ChatManager {
 
 
     //noch leer
-    private void deleteRoom(int roomId) {
-        // Logik zum Löschen eines Chatrooms
+    public void deleteRoom(long roomId) {
         logger.info("Lösche Chatroom mit ID {}", roomId);
-        // ...
+        chatroomRepository.deleteByChatroomId(roomId);
     }
+
 }

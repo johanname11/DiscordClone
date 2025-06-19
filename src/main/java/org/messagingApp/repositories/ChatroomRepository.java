@@ -15,6 +15,9 @@ public interface ChatroomRepository extends MongoRepository<Chatroom, String> {
 
     Optional<Chatroom> findByChatroomId(long chatroomId);  // <-- Hier suchen wir nach deinem long chatroomId
 
+    Optional<Chatroom> findByUsersContaining(String username);
+
+    Optional<Chatroom> deleteByChatroomId(long chatroomId);
 
 
 
