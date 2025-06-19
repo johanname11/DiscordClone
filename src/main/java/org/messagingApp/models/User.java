@@ -2,20 +2,36 @@ package org.messagingApp.models;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.mongodb.core.mapping.Document;
+
+
+
+@Document(collection = "users")
 
 public class User {
 
     private static final Logger logger = LoggerFactory.getLogger(User.class);
 
+    @id
+    private String id;// for mongo db uniqueness
     private String username;
     private String email;
     private String password;
+    public User() {} // <- Wichtig für Deserialisierung aus DB
 
     public User(String username, String email, String password) {
         this.username = username;
         this.email = email;
         this.password = password;
         logger.info("Neuer User erstellt: username='{}', email='{}'", username, email);
+    }
+    // Getter/Setter für id:
+    public String getId() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = id;
     }
 
     public String getUsername() {

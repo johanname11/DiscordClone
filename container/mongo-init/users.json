@@ -1,0 +1,14 @@
+[
+  {
+    "_id": { "$oid": "666f0a432a2bc9f73c8b4567" },
+    "username": "alice",
+    "email": "alice@example.com",
+    "password": "geheim"
+  },
+  {
+    "_id": { "$oid": "666f0a432a2bc9f73c8b4568" },
+    "username": "bob",
+    "email": "bob@example.com",
+    "password": "topsecret"
+  }
+]

@@ -1,0 +1,17 @@
+{
+  "_id": "chatroom123",
+  "chatroomName": "Lern-Gruppe",
+  "users": ["alice", "bob"],
+  "messages": [
+    {
+      "sender": "alice",
+      "content": "Hey Bob!",
+      "timestamp": "2025-06-19T20:30:00"
+    },
+    {
+      "sender": "bob",
+      "content": "Hey Alice, wie läuft's?",
+      "timestamp": "2025-06-19T20:31:00"
+    }
+  ]
+}

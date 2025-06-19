@@ -4,7 +4,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.messagingApp.ChatManager;
 import org.messagingApp.UserManager;
-import org.messagingApp.models.UserService;
 import org.messagingApp.models.Chatroom;
 import org.messagingApp.models.User;
 

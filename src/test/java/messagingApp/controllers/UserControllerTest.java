@@ -4,7 +4,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.messagingApp.UserManager;
 import org.messagingApp.controllers.UserController;
-import org.messagingApp.models.UserService;
 
 import java.util.Arrays;
 import java.util.Collections;

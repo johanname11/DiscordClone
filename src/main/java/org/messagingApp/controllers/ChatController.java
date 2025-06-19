@@ -7,6 +7,7 @@ import java.util.Map;
 import org.messagingApp.ChatManager;
 import org.messagingApp.models.Chatroom;
 import org.messagingApp.models.Message;
+import org.messagingApp.repositories.ChatroomRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,12 +36,14 @@ public class ChatController {
     private final SimpMessagingTemplate messagingTemplate;// spring boot objekt mit dem man nachrichten an den ChatController senden kann
 
 
+    // changed: contruktor achanged to get chatroom respository
     @Autowired
-    public ChatController(SimpMessagingTemplate messagingTemplate) {
-        this.chatManager = ChatManager.getInstance();
+    public ChatController(SimpMessagingTemplate messagingTemplate, ChatroomRepository chatroomRepository) {
+        this.chatManager = ChatManager.getInstance(chatroomRepository);
         this.messagingTemplate = messagingTemplate;
-        logger.info("ChatController initialized");
     }
+
+
 
     public ChatController(ChatManager chatManager, SimpMessagingTemplate messagingTemplate) {
         this.chatManager = chatManager;

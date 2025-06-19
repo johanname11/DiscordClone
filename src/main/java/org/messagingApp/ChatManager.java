@@ -8,31 +8,37 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
 import org.messagingApp.models.Chatroom;
+import org.messagingApp.repositories.ChatroomRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class ChatManager {
     private static ChatManager instance;
+    private final ChatroomRepository chatroomRepository;
+    private final UserManager userManager;
 
     private static final Logger logger = LoggerFactory.getLogger(ChatManager.class);
-
-    private static final Map<Long, Chatroom> chatRooms = new HashMap<>();
     private static final AtomicLong idGenerator = new AtomicLong();
 
-    private List<Chatroom> chatrooms; //list with rooms
-    private UserManager userManager;
 
-    private ChatManager() {
+    private ChatManager(ChatroomRepository chatroomRepository) {
+        this.chatroomRepository = chatroomRepository;
+
         userManager = UserManager.getInstance();// singleton muster
-        
-        chatrooms = new ArrayList<>();
-        chatrooms.add(new Chatroom(idGenerator.getAndIncrement(), "testRoom", List.of("testUser1", "testUser2")));
-        logger.info("ChatManager initialisiert mit einem Test-Chatroom.");
+
+        // Nur einmal einen Testchat speichern, wenn DB leer
+        if (chatroomRepository.count() == 0) {
+            Chatroom testRoom = new Chatroom(idGenerator.getAndIncrement(), "testRoom", List.of("testUser1", "testUser2"));
+            chatroomRepository.save(testRoom);
+            logger.info("Test-Chatroom zur Datenbank hinzugefügt.");
+        }
+        logger.info("ChatManager initialisiert.");
     }
 
-    public static synchronized ChatManager getInstance() {
+    // chatroomRepo isnterface addet
+    public static synchronized ChatManager getInstance(ChatroomRepository chatroomRepository) {
         if (instance == null) {
-            instance = new ChatManager();
+            instance = new ChatManager(chatroomRepository);
             logger.info("ChatManager Singleton-Instanz erstellt.");
         }
         return instance;
@@ -43,8 +49,10 @@ public class ChatManager {
     public Chatroom createDirectChat(List<String> participants) {
         logger.info("Versuche, Direct Chat für Teilnehmer {} zu erstellen oder zu finden.", participants);
 
+        List<Chatroom> allRooms = chatroomRepository.findAll();
+
         // chatroom already exists ?
-        for (Chatroom room : chatrooms) {
+        for (Chatroom room : allRooms) {
             if (room.getUsers().containsAll(participants) && participants.containsAll(room.getUsers())) {
                 logger.info("Direkter Chat bereits vorhanden: {}", room.getChatroomName());
                 return room;
@@ -54,8 +62,9 @@ public class ChatManager {
         long newId = idGenerator.getAndIncrement();
         String name = "DM-" + String.join("-", participants);
 
+
         Chatroom newRoom = new Chatroom(newId, name, participants);
-        chatrooms.add(newRoom);
+        chatroomRepository.save(newRoom);// save new room
         logger.info("Neuer Direct Chat erstellt: {} mit ID {}", newRoom.getChatroomName(), newId);
         return newRoom;
     }
@@ -64,45 +73,28 @@ public class ChatManager {
     public int createRoom(String roomName, List<String> usernames) {
         long newId = idGenerator.getAndIncrement();
         Chatroom room = new Chatroom(newId, roomName, usernames);
-        chatrooms.add(room);
+        chatroomRepository.save(room);
         logger.info("Neuer Gruppenchat erstellt: {} mit ID {} und Nutzern {}", roomName, newId, usernames);
         return Math.toIntExact(room.getId());
     }
 
-    public Chatroom getRoomById(long id) {
-        logger.info("Suche Chatroom mit ID {}", id);
-        for (Chatroom room : chatrooms) {
-            if (room.getId() == id) {
-                logger.info("Chatroom gefunden: {}", room.getChatroomName());
-                return room;
-            }
-        }
-        logger.warn("Kein Chatroom mit ID {} gefunden.", id);
-        return null;
+    public Chatroom getRoomById(long chatroomId) {
+        logger.info("Suche Chatroom mit ID {}", chatroomId);
+        return chatroomRepository.findByChatroomId(chatroomId).orElse(null);//?
     }
 
+
+    public Chatroom getRoomByName(String roomName) {
+        logger.info("Suche Chatroom mit Namen '{}'", roomName);
+        return chatroomRepository.findByChatroomName(roomName).orElse(null);
+    }
 
     public List<Chatroom> getAllChatsForUser(String username) {
         logger.info("Hole alle Chats für Benutzer '{}'", username);
 
-        List<Chatroom> result = chatrooms.stream()
-                .filter(room -> room.getUsers() != null && room.getUsers().contains(username))
+        return chatroomRepository.findAll().stream()
+                .filter(room -> room.getUsers().contains(username))
                 .collect(Collectors.toList());
-
-        logger.info("Gefundene Chatrooms für '{}': {}", username, result.size());
-
-        return result;
-    }
-
-    public Chatroom getRoomByName(String roomName) {
-        logger.info("Suche Chatroom mit Namen '{}'", roomName);
-        return chatrooms.stream()
-                .filter(room -> room.getChatroomName().equals(roomName))
-                .findFirst()
-                .orElseGet(() -> {
-                    logger.warn("Kein Chatroom mit Namen '{}' gefunden.", roomName);
-                    return null;
-                });
     }
 
 

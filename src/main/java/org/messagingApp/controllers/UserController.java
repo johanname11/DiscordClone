@@ -3,7 +3,7 @@ package org.messagingApp.controllers;
 import java.util.List;
 
 import org.messagingApp.UserManager;
-import org.messagingApp.models.UserService;
+import org.messagingApp.repositories.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,8 +18,6 @@ public class UserController {
 
     private static final Logger logger = LoggerFactory.getLogger(UserController.class);
 
-    private UserManager userManager;
-    private UserService userService;
 
     /*
     //@Autowired
@@ -29,24 +27,19 @@ public class UserController {
         logger.info("UserController initialized");
     }*/
 
-    // Konstruktor für Tests oder manuelles Wiring
-    public UserController(UserService userService, UserManager userManager) {
-        this.userService = userService;
-        this.userManager = userManager;
-    }
-    // Default-Konstruktor für Produktion
-    public UserController() {
-        this(new UserService(), UserManager.getInstance());
-    }
+    private final UserManager userManager;
 
-
+    @Autowired
+    public UserController(UserRepository userRepository) {
+        this.userManager = UserManager.getInstance(userRepository);
+    }
 
 
 
     @GetMapping("/search")
     public List<String> searchUsers(@RequestParam("query") String query) {
         logger.info("User-Suche gestartet mit Query: '{}'", query);
-        List<String> results = userService.searchUsers(query);
+        List<String> results = userManager.searchUsers(query);
         logger.info("User-Suche für Query '{}' ergab {} Treffer", query, results.size());
         return results;
     }
@@ -54,7 +47,7 @@ public class UserController {
     @GetMapping("/all")
     public List<String> getAllUsers() {
         logger.info("Abruf aller Usernamen");
-        List<String> allUsers = userService.printAllUsernames();
+        List<String> allUsers = userManager.printAllUsernames();
         logger.info("Insgesamt {} User gefunden", (allUsers == null ? "null" : allUsers.size()));
         return allUsers;
     }

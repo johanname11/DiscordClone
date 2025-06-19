@@ -4,11 +4,17 @@ import java.time.LocalDateTime;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
+
+@Document(collection = "messages")
 
 public class Message {
 
     private static final Logger logger = LoggerFactory.getLogger(Message.class);
 
+    @Id
+    private String id;
     private String sender;
     private String content;
     private LocalDateTime timestamp;

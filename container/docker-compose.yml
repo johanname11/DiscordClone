@@ -11,6 +11,8 @@ services:
       - MONGO_INITDB_DATABASE=DiscordClone
     volumes:
       - mongodb_data:/data/db
+      - ./mongo-init:/docker-entrypoint-initdb.d  # <== Hier liegen deine JSON-Dateien
+
 
   springboot-app:
     build:
