@@ -35,6 +35,11 @@ public class UserController {
     }
 
 
+    // Konstruktor nur für Tests
+    public UserController(UserManager userManager) {
+        this.userManager = userManager;
+    }
+
 
     @GetMapping("/search")
     public List<String> searchUsers(@RequestParam("query") String query) {

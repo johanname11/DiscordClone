@@ -43,6 +43,13 @@ public class UserManager {
         return instance;
     }
 
+    public static synchronized UserManager getInstance() {
+        if (instance == null) {
+            throw new IllegalStateException("UserManager wurde noch nicht initialisiert!");
+        }
+        return instance;
+    }
+
     public boolean registerUser(String username, String email, String password) {
 
         if (username == null || email == null || password == null) {

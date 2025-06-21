@@ -1,11 +1,16 @@
 package messagingApp.controllers;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.messagingApp.ChatManager;
 import org.messagingApp.UserManager;
 import org.messagingApp.models.Chatroom;
 import org.messagingApp.models.User;
+import org.messagingApp.repositories.ChatroomRepository;
+import org.messagingApp.repositories.UserRepository;
+import org.mockito.Mockito;
 
+import java.lang.reflect.Field;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -15,37 +20,37 @@ public class UserChatIntegration {
     private UserManager userManager;
     private ChatManager chatManager;
 
+    private UserRepository userRepositoryMock;
+    private ChatroomRepository chatroomRepositoryMock;
+
     @BeforeEach
     void setup() throws Exception {
-        // Singleton zurücksetzen – nur nötig, wenn du mehrfach startest oder mocks testest
+        // Mock-Repositories erzeugen
+        userRepositoryMock = Mockito.mock(UserRepository.class);
+        chatroomRepositoryMock = Mockito.mock(ChatroomRepository.class);
+
+        // Singletons zurücksetzen
         resetSingleton(UserManager.class, "instance");
         resetSingleton(ChatManager.class, "instance");
 
-        userManager = UserManager.getInstance();
-        chatManager = ChatManager.getInstance();
+        // Instanzen initialisieren mit Mocks
+        userManager = UserManager.getInstance(userRepositoryMock);
+        chatManager = ChatManager.getInstance(chatroomRepositoryMock, userRepositoryMock);
     }
 
     @Test
     void testRegisterUserAndCreateChatroom() {
-        // 1. User registrieren
+        // Simuliere Registrierung (nur im Speicher, da Mocks)
         boolean success = userManager.registerUser("alice", "alice@example.com", "password123");
-        assertTrue(success, "Benutzerregistrierung sollte erfolgreich sein.");
+        assertTrue(success);
 
         User alice = userManager.getUser("alice");
-        assertNotNull(alice, "Registrierter Benutzer sollte abrufbar sein.");
+        assertNotNull(alice);
 
-        // 2. Chatroom erstellen mit anderem Test-User
         Chatroom chatroom = chatManager.createDirectChat(List.of("alice", "testUser1"));
-        assertNotNull(chatroom, "Chatroom sollte erstellt werden.");
-        assertTrue(chatroom.getUsers().contains("alice"), "Chatroom sollte 'alice' enthalten.");
-        assertTrue(chatroom.getUsers().contains("testUser1"), "Chatroom sollte 'testUser1' enthalten.");
-    }
-
-    // Utility-Methode zum Zurücksetzen von Singletons
-    private void resetSingleton(Class<?> clazz, String fieldName) throws Exception {
-        var field = clazz.getDeclaredField(fieldName);
-        field.setAccessible(true);
-        field.set(null, null);
+        assertNotNull(chatroom);
+        assertTrue(chatroom.getUsers().contains("alice"));
+        assertTrue(chatroom.getUsers().contains("testUser1"));
     }
 
     @Test
@@ -90,7 +95,10 @@ public class UserChatIntegration {
         assertNull(notFound);
     }
 
-
+    // Utility-Methode zum Zurücksetzen von Singletons
+    private void resetSingleton(Class<?> clazz, String fieldName) throws Exception {
+        Field instance = clazz.getDeclaredField(fieldName);
+        instance.setAccessible(true);
+        instance.set(null, null);
+    }
 }
-
-
