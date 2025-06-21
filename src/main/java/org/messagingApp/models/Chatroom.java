@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 @Document(collection = "Chatroom")
@@ -12,7 +13,8 @@ public class Chatroom {
 
     private static final Logger logger = LoggerFactory.getLogger(Chatroom.class);
 
-    @id
+    @Id
+
     private String id;
     private final long chatroomId; // Long für Konsistenz
     private final String chatroomName;
