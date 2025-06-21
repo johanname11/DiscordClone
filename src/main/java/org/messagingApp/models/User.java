@@ -2,6 +2,7 @@ package org.messagingApp.models;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 
@@ -12,7 +13,7 @@ public class User {
 
     private static final Logger logger = LoggerFactory.getLogger(User.class);
 
-    @id
+    @Id
     private String id;// for mongo db uniqueness
     private String username;
     private String email;
