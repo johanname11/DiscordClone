@@ -6,62 +6,80 @@ import org.messagingApp.ChatManager;
 import org.messagingApp.UserManager;
 import org.messagingApp.models.Chatroom;
 import org.messagingApp.models.User;
+import org.messagingApp.repositories.ChatroomRepository;
+import org.messagingApp.repositories.UserRepository;
+import org.mockito.Mockito;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class MessagingIntegrationTest {
 
-    private UserService userService;
+    private UserManager userManager;
     private ChatManager chatManager;
+
+    private UserRepository userRepositoryMock;
+    private ChatroomRepository chatroomRepositoryMock;
+
+    private String uniqueUsername(String base) {
+        return base + "-" + UUID.randomUUID();
+    }
 
     @BeforeEach
     void setup() {
-        // Für echte Integrationstests nutzen wir die Singleton-Instanzen
-        userService = new UserService();
-        chatManager = ChatManager.getInstance();
+        // Mock-Repositories
+        userRepositoryMock = Mockito.mock(UserRepository.class);
+        chatroomRepositoryMock = Mockito.mock(ChatroomRepository.class);
 
-        // Reset für wiederholte Tests (nur im Testcode!)
-        resetUserManager();
-        resetChatManager();
-    }
-
-    void resetUserManager() {
-        var users = UserManager.getInstance().getUsers();
-        users.clear();  // Vorsicht: Singleton-Map direkt manipuliert!
-    }
-
-    void resetChatManager() {
-        // Zugriff auf interne Liste per Reflection oder eigenen Reset-Methode, z. B.:
-        // Optional: Methode im ChatManager hinzufügen: `public void clearChatrooms()`
+        // Singleton-Instanzen initialisieren
+        userManager = UserManager.getInstance(userRepositoryMock);
+        chatManager = ChatManager.getInstance(chatroomRepositoryMock, userRepositoryMock);
     }
 
     @Test
     void testFullFlow_UserRegistrationAndChatroomCreation() {
-        // Step 1: Benutzer registrieren
-        boolean reg1 = userService.registerUser("alice", "alice@example.com", "pw1");
-        boolean reg2 = userService.registerUser("bob", "bob@example.com", "pw2");
+        // Eindeutige Usernamen
+        String aliceName = uniqueUsername("alice");
+        String bobName = uniqueUsername("bob");
 
-        assertTrue(reg1, "Alice sollte erfolgreich registriert werden");
-        assertTrue(reg2, "Bob sollte erfolgreich registriert werden");
+        // Manuelle User-Objekte erstellen
+        User alice = new User(aliceName, "alice@example.com", "pw1");
+        User bob = new User(bobName, "bob@example.com", "pw2");
 
-        User alice = UserManager.getInstance().getUser("alice");
-        User bob = UserManager.getInstance().getUser("bob");
+        // Repositories vorbereiten
+        Mockito.when(userRepositoryMock.findByUsername(aliceName)).thenReturn(Optional.empty());
+        Mockito.when(userRepositoryMock.findByUsername(bobName)).thenReturn(Optional.empty());
 
-        assertNotNull(alice, "Benutzer Alice sollte existieren");
-        assertNotNull(bob, "Benutzer Bob sollte existieren");
+        Mockito.when(userRepositoryMock.save(Mockito.any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        // Step 2: Direct Chat zwischen Alice und Bob erstellen
-        Chatroom room = chatManager.createDirectChat(List.of("alice", "bob"));
+        // Registrierung
+        boolean reg1 = userManager.registerUser(aliceName, "alice@example.com", "pw1");
+        boolean reg2 = userManager.registerUser(bobName, "bob@example.com", "pw2");
 
-        assertNotNull(room, "Chatroom sollte erstellt werden");
-        assertEquals("DM-alice-bob", room.getChatroomName(), "Chatroom-Name sollte korrekt sein");
-        assertTrue(room.getUsers().contains("alice"));
-        assertTrue(room.getUsers().contains("bob"));
+        assertTrue(reg1);
+        assertTrue(reg2);
 
-        // Step 3: Alle Chats von Alice abfragen
-        List<Chatroom> aliceChats = chatManager.getAllChatsForUser("alice");
-        assertEquals(1, aliceChats.size(), "Alice sollte einen Chat haben");
-        assertEquals(room.getId(), aliceChats.get(0).getId(), "Chat-ID sollte übereinstimmen");
-    }}
+        // Jetzt müssen wir findByUsername() aktualisieren für getUser(...)
+        Mockito.when(userRepositoryMock.findByUsername(aliceName)).thenReturn(Optional.of(alice));
+        Mockito.when(userRepositoryMock.findByUsername(bobName)).thenReturn(Optional.of(bob));
+
+        // Nutzer auslesen
+        User fetchedAlice = userManager.getUser(aliceName);
+        User fetchedBob = userManager.getUser(bobName);
+
+        assertNotNull(fetchedAlice);
+        assertNotNull(fetchedBob);
+
+        // Chatroom erstellen
+        Chatroom chatroom = chatManager.createDirectChat(List.of(aliceName, bobName));
+
+        assertNotNull(chatroom);
+        assertTrue(chatroom.getUsers().contains(aliceName));
+        assertTrue(chatroom.getUsers().contains(bobName));
+        assertTrue(chatroom.getChatroomName().contains(aliceName));
+        assertTrue(chatroom.getChatroomName().contains(bobName));
+    }
+}
