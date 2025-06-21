@@ -1,135 +1,160 @@
 package messagingApp.controllers;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.ArrayList;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.messagingApp.ChatManager;
+import org.mockito.ArgumentCaptor;
 import org.messagingApp.models.Chatroom;
 import org.messagingApp.repositories.ChatroomRepository;
 import org.messagingApp.repositories.UserRepository;
-import org.mockito.Mockito;
-
-import java.lang.reflect.Field;
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 public class ChatManagerTest {
 
+    private ChatroomRepository chatroomRepository;
+    private UserRepository userRepository;
     private ChatManager chatManager;
 
-    private ChatroomRepository chatroomRepositoryMock;
-    private UserRepository userRepositoryMock;
-
-    // Singleton zurücksetzen
-    private void resetSingleton() throws Exception {
-        Field instance = ChatManager.class.getDeclaredField("instance");
-        instance.setAccessible(true);
-        instance.set(null, null);
-    }
-
     @BeforeEach
-    void setup() throws Exception {
-        resetSingleton();
-        chatroomRepositoryMock = Mockito.mock(ChatroomRepository.class);
-        userRepositoryMock = Mockito.mock(UserRepository.class);
-        // Annahme: getInstance erwartet Repository-Instanzen
-        chatManager = ChatManager.getInstance(chatroomRepositoryMock, userRepositoryMock);
+    void setup() {
+        chatroomRepository = mock(ChatroomRepository.class);
+        userRepository = mock(UserRepository.class);
+
+        // Singleton zurücksetzen (wenn nötig, sonst instanziiere ChatManager neu)
+        // Angenommen ChatManager speichert die Instanz statisch, hier per Reflection zurücksetzen:
+        // Oder einfach neu starten bei jedem Test
+        // Für Testzwecke besser keine Singletons, oder Testklasse neu starten
+
+        // Mock chatroomRepository.count() zu 0, damit Test-Chatroom hinzugefügt wird
+        when(chatroomRepository.count()).thenReturn(0L);
+
+        // Mock chatroomRepository.save so, dass es das Objekt zurückgibt
+        when(chatroomRepository.save(any(Chatroom.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        chatManager = ChatManager.getInstance(chatroomRepository, userRepository);
     }
 
     @Test
-    void testSingletonInstanceIsNotNull() {
-        assertNotNull(chatManager);
-    }
-
-    @Test
-    void testCreateDirectChat_newChatCreated() {
+    void testCreateDirectChat_returnsExistingChat_ifPresent() {
         List<String> participants = List.of("alice", "bob");
-        Chatroom chatroom = chatManager.createDirectChat(participants);
 
-        assertNotNull(chatroom);
-        assertEquals("DM-alice-bob", chatroom.getChatroomName());
-        assertTrue(chatroom.getUsers().containsAll(participants));
-        assertEquals(2, chatroom.getUsers().size());
+        Chatroom existingChat = new Chatroom(1L, "DM-alice-bob", participants);
+
+        // Mock findAll mit einem Chatroom, der genau diese Teilnehmer hat
+        when(chatroomRepository.findAll()).thenReturn(List.of(existingChat));
+
+        Chatroom result = chatManager.createDirectChat(participants);
+
+        // Es soll der bestehende Chat zurückgegeben werden, nicht neu erstellt
+        assertEquals(existingChat.getChatroomName(), result.getChatroomName());
+        verify(chatroomRepository, never()).save(any());
     }
 
     @Test
-    void testCreateDirectChat_existingChatReturned() {
-        List<String> participants = List.of("testUser1", "testUser2");
-        Chatroom first = chatManager.createDirectChat(participants);
-        Chatroom second = chatManager.createDirectChat(participants);
+    void testCreateDirectChat_createsNewChat_ifNoneExists() {
+        List<String> participants = List.of("alice", "charlie");
 
-        assertSame(first, second);
+        // Mock findAll mit leerer Liste
+        when(chatroomRepository.findAll()).thenReturn(new ArrayList<>());
+
+        Chatroom result = chatManager.createDirectChat(participants);
+
+        assertNotNull(result);
+        assertTrue(result.getChatroomName().startsWith("DM-"));
+        assertEquals(participants, result.getUsers());
+        verify(chatroomRepository, times(1)).save(any(Chatroom.class));
     }
 
     @Test
-    void testCreateDirectChat_participantsDifferentOrder_sameChat() {
-        List<String> participants1 = List.of("alice", "bob");
-        List<String> participants2 = List.of("bob", "alice");
+    void testCreateRoom_createsGroupChatAndReturnsId() {
+        String roomName = "groupChat";
+        List<String> users = List.of("alice", "bob");
 
-        Chatroom chat1 = chatManager.createDirectChat(participants1);
-        Chatroom chat2 = chatManager.createDirectChat(participants2);
+        int id = chatManager.createRoom(roomName, users);
 
-        assertSame(chat1, chat2);
+        assertTrue(id >= 0);
+
+        // Prüfe, ob save mit Chatroom aufgerufen wurde mit korrekten Daten
+        ArgumentCaptor<Chatroom> captor = ArgumentCaptor.forClass(Chatroom.class);
+        verify(chatroomRepository).save(captor.capture());
+        Chatroom savedRoom = captor.getValue();
+
+        assertEquals(roomName, savedRoom.getChatroomName());
+        assertEquals(users, savedRoom.getUsers());
     }
 
     @Test
-    void testCreateDirectChat_emptyParticipants() {
-        List<String> emptyList = List.of();
-        Chatroom chatroom = chatManager.createDirectChat(emptyList);
+    void testGetRoomById_returnsRoom() {
+        Chatroom room = new Chatroom(2L, "room2", List.of("alice"));
 
-        assertNotNull(chatroom);
-        assertTrue(chatroom.getUsers().isEmpty());
+        when(chatroomRepository.findByChatroomId(2L)).thenReturn(Optional.of(room));
+
+        Chatroom result = chatManager.getRoomById(2L);
+
+        assertNotNull(result);
+        assertEquals("room2", result.getChatroomName());
     }
 
     @Test
-    void testCreateRoom_createsGroupChat() {
-        List<String> users = List.of("alice", "bob", "carol");
-        int id = chatManager.createRoom("GroupChat1", users);
+    void testGetRoomById_returnsNullIfNotFound() {
+        when(chatroomRepository.findByChatroomId(5L)).thenReturn(Optional.empty());
 
-        Chatroom room = chatManager.getRoomById((long) id);
-        assertNotNull(room);
-        assertEquals("GroupChat1", room.getChatroomName());
-        assertTrue(room.getUsers().containsAll(users));
-        assertEquals(3, room.getUsers().size());
-        assertTrue(room.isGroup());
+        Chatroom result = chatManager.getRoomById(5L);
+
+        assertNull(result);
     }
 
     @Test
-    void testGetRoomById_foundAndNotFound() {
-        int id = chatManager.createRoom("TestRoom", List.of("user1"));
+    void testGetRoomByName_returnsRoom() {
+        Chatroom room = new Chatroom(3L, "myRoom", List.of("bob"));
 
-        Chatroom room = chatManager.getRoomById((long) id);
-        assertNotNull(room);
-        assertEquals("TestRoom", room.getChatroomName());
+        when(chatroomRepository.findByChatroomName("myRoom")).thenReturn(Optional.of(room));
 
-        Chatroom missing = chatManager.getRoomById(9999L);
-        assertNull(missing);
+        Chatroom result = chatManager.getRoomByName("myRoom");
+
+        assertNotNull(result);
+        assertEquals(3L, result.getId());
     }
 
     @Test
-    void testGetAllChatsForUser_returnsCorrectChats() {
-        chatManager.createRoom("Group1", List.of("userA", "userB"));
-        chatManager.createRoom("Group2", List.of("userA", "userC"));
-        chatManager.createDirectChat(List.of("userA", "userD"));
+    void testGetRoomByName_returnsNullIfNotFound() {
+        when(chatroomRepository.findByChatroomName("unknown")).thenReturn(Optional.empty());
 
-        List<Chatroom> userAChats = chatManager.getAllChatsForUser("userA");
-        assertEquals(3, userAChats.size());
+        Chatroom result = chatManager.getRoomByName("unknown");
 
-        List<Chatroom> userBChats = chatManager.getAllChatsForUser("userB");
-        assertEquals(1, userBChats.size());
-
-        List<Chatroom> userXChats = chatManager.getAllChatsForUser("nonexistentUser");
-        assertTrue(userXChats.isEmpty());
+        assertNull(result);
     }
 
     @Test
-    void testGetRoomByName_foundAndNotFound() {
-        int id = chatManager.createRoom("MyRoom", List.of("user1"));
-        Chatroom room = chatManager.getRoomByName("MyRoom");
-        assertNotNull(room);
-        assertEquals(id, room.getId());
+    void testGetAllChatsForUser_returnsCorrectRooms() {
+        Chatroom room1 = new Chatroom(1L, "chat1", List.of("alice", "bob"));
+        Chatroom room2 = new Chatroom(2L, "chat2", List.of("bob", "charlie"));
+        Chatroom room3 = new Chatroom(3L, "chat3", List.of("alice"));
 
-        Chatroom missing = chatManager.getRoomByName("NoRoom");
-        assertNull(missing);
+        when(chatroomRepository.findAll()).thenReturn(List.of(room1, room2, room3));
+
+        List<Chatroom> result = chatManager.getAllChatsForUser("bob");
+
+        assertEquals(2, result.size());
+        assertTrue(result.contains(room1));
+        assertTrue(result.contains(room2));
+    }
+
+    @Test
+    void testDeleteRoom_callsRepositoryDelete() {
+        long roomId = 42L;
+
+        doNothing().when(chatroomRepository).deleteByChatroomId(roomId);
+
+        chatManager.deleteRoom(roomId);
+
+        verify(chatroomRepository, times(1)).deleteByChatroomId(roomId);
     }
 }
