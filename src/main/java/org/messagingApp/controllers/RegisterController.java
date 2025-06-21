@@ -4,6 +4,7 @@ import org.messagingApp.UserManager;
 import org.messagingApp.repositories.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,6 +18,7 @@ public class RegisterController {
 
 
 
+    @Autowired
     public RegisterController(UserRepository userRepository) {
         this.userManager = UserManager.getInstance(userRepository);
         logger.info("RegisterController initialisiert.");
