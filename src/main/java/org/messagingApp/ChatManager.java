@@ -12,37 +12,29 @@ import org.messagingApp.repositories.ChatroomRepository;
 import org.messagingApp.repositories.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 
+@Service
 public class ChatManager {
-    private static ChatManager instance;
     private final ChatroomRepository chatroomRepository;
     private final UserManager userManager;
 
     private static final Logger logger = LoggerFactory.getLogger(ChatManager.class);
     private static final AtomicLong idGenerator = new AtomicLong();
 
-
-    private ChatManager(ChatroomRepository chatroomRepository, UserRepository userRepository) {
+    @Autowired
+    public ChatManager(ChatroomRepository chatroomRepository, UserManager userManager) {
         this.chatroomRepository = chatroomRepository;
+        this.userManager = userManager;
 
-        userManager = UserManager.getInstance(userRepository);// singleton muster
-
-        // Nur einmal einen Testchat speichern, wenn DB leer
         if (chatroomRepository.count() == 0) {
             Chatroom testRoom = new Chatroom(idGenerator.getAndIncrement(), "testRoom", List.of("testUser1", "testUser2"));
             chatroomRepository.save(testRoom);
             logger.info("Test-Chatroom zur Datenbank hinzugefügt.");
         }
         logger.info("ChatManager initialisiert.");
-    }
 
-    // chatroomRepo isnterface addet
-    public static synchronized ChatManager getInstance(ChatroomRepository chatroomRepository, UserRepository userRepository) {
-        if (instance == null) {
-            instance = new ChatManager(chatroomRepository,userRepository);
-            logger.info("ChatManager Singleton-Instanz erstellt.");
-        }
-        return instance;
     }
 
 

@@ -38,20 +38,15 @@ public class ChatController {
     private UserRepository userRepository;
 
 
-    // changed: contruktor achanged to get chatroom respository
     @Autowired
-    public ChatController(SimpMessagingTemplate messagingTemplate, ChatroomRepository chatroomRepository, UserRepository userRepository) {
-        this.chatManager = ChatManager.getInstance(chatroomRepository,  userRepository );
+    //chat manger übergeben __> chatanchrichtne an client pushen
+    //simpMessagignTemplate zum daten übertragen
+    public ChatController(SimpMessagingTemplate messagingTemplate, ChatManager chatManager) {
+        this.chatManager = chatManager;   // vom Spring Container geliefert
         this.messagingTemplate = messagingTemplate;
+        logger.info("ChatController initialized");
     }
 
-
-
-    public ChatController(ChatManager chatManager, SimpMessagingTemplate messagingTemplate) {
-        this.chatManager = chatManager;
-        this.messagingTemplate = messagingTemplate;
-        logger.info("ChatController initialized with mocked ChatManager");
-    }
 
     // Gibt Nachrichten für Raum mit id aus
     //http anwort mit sattuscode und header
