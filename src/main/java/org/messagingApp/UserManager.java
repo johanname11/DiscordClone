@@ -11,44 +11,22 @@ import org.messagingApp.models.UserFactory;
 import org.messagingApp.repositories.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 
+@Service
 public class UserManager {
 
     private static final Logger logger = LoggerFactory.getLogger(UserManager.class);
-    private static UserManager instance;
+
     private final UserRepository userRepository;
 
-    private UserManager(UserRepository userRepository) {
+    @Autowired
+    public UserManager(UserRepository userRepository) {
         this.userRepository = userRepository;
     }
 
-    /*
-    private UserManager(UserRepository userRepository) {
-        this.userRepository = userRepository;
-        users.put("testUser1", UserFactory.createUser("testUser1", "1", "123"));
-        users.put("testUser2", UserFactory.createUser("testUser2", "1", "123"));
-        logger.info("UserManager initialisiert mit Testbenutzern.");
-    }*/
 
-    /*
-    public Map<String, User> getUsers() {
-        return users;
-    }*/
-
-    public static synchronized UserManager getInstance(UserRepository userRepository) {
-        if (instance == null) {
-            instance = new UserManager( userRepository);
-            logger.info("UserManager Singleton-Instanz erstellt.");
-        }
-        return instance;
-    }
-
-    public static synchronized UserManager getInstance() {
-        if (instance == null) {
-            throw new IllegalStateException("UserManager wurde noch nicht initialisiert!");
-        }
-        return instance;
-    }
 
     public boolean registerUser(String username, String email, String password) {
 

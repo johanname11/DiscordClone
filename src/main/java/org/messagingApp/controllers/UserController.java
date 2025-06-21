@@ -12,33 +12,21 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-@RequestMapping("/api/users") // this is the endpoint
 @RestController
+@RequestMapping("/api/users")
 public class UserController {
 
     private static final Logger logger = LoggerFactory.getLogger(UserController.class);
 
-
-    /*
-    //@Autowired
-    public UserController() {
-        this.userService = new UserService();
-        this.userManager = UserManager.getInstance();
-        logger.info("UserController initialized");
-    }*/
-
     private final UserManager userManager;
 
+    // Spring injiziert UserManager direkt (kein UserRepository, kein getInstance)
     @Autowired
-    public UserController(UserRepository userRepository) {
-        this.userManager = UserManager.getInstance(userRepository);
-    }
-
-
-    // Konstruktor nur für Tests
     public UserController(UserManager userManager) {
         this.userManager = userManager;
+        logger.info("UserController initialized with UserManager via DI");
     }
+
 
 
     @GetMapping("/search")

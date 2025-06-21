@@ -19,22 +19,18 @@ public class RegisterController {
 
 
     @Autowired
-    public RegisterController(UserRepository userRepository) {
-        this.userManager = UserManager.getInstance(userRepository);
+    public RegisterController( UserManager userManager) {
+        this.userManager= userManager;
         logger.info("RegisterController initialisiert.");
     }
 
-    // Konstruktor für Tests
-    public RegisterController(UserManager userManager) {
-
-        this.userManager = userManager;
-    }
 
     @GetMapping("/register")
     public String showRegisterPage() {
         logger.info("Registerseite aufgerufen");
         return "register"; // Spring erwartet register.html im templates Ordner
     }
+
 
     @PostMapping("/register")
     public String registerUser(@RequestParam String username,
