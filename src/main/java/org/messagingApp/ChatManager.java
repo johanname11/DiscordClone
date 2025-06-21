@@ -17,8 +17,10 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class ChatManager {
+
     private final ChatroomRepository chatroomRepository;
     private final UserManager userManager;
+
 
     private static final Logger logger = LoggerFactory.getLogger(ChatManager.class);
     private static final AtomicLong idGenerator = new AtomicLong();
@@ -28,13 +30,18 @@ public class ChatManager {
         this.chatroomRepository = chatroomRepository;
         this.userManager = userManager;
 
+        // Initialer Test-Chatroom (nur beim ersten Start)
         if (chatroomRepository.count() == 0) {
-            Chatroom testRoom = new Chatroom(idGenerator.getAndIncrement(), "testRoom", List.of("testUser1", "testUser2"));
+            Chatroom testRoom = new Chatroom(
+                    idGenerator.getAndIncrement(),
+                    "testRoom",
+                    List.of("testUser1", "testUser2")
+            );
             chatroomRepository.save(testRoom);
             logger.info("Test-Chatroom zur Datenbank hinzugefügt.");
         }
-        logger.info("ChatManager initialisiert.");
 
+        logger.info("ChatManager initialisiert.");
     }
 
 
@@ -63,12 +70,12 @@ public class ChatManager {
     }
 
     // create group chat --> benennung ändern
-    public int createRoom(String roomName, List<String> usernames) {
+    public Chatroom createRoom(String roomName, List<String> usernames) {
         long newId = idGenerator.getAndIncrement();
         Chatroom room = new Chatroom(newId, roomName, usernames);
         chatroomRepository.save(room);
         logger.info("Neuer Gruppenchat erstellt: {} mit ID {} und Nutzern {}", roomName, newId, usernames);
-        return Math.toIntExact(room.getId());
+        return room;
     }
 
     public Chatroom getRoomById(long chatroomId) {

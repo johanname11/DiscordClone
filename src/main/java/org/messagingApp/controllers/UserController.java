@@ -29,6 +29,10 @@ public class UserController {
 
 
 
+
+
+
+
     @GetMapping("/search")
     public List<String> searchUsers(@RequestParam("query") String query) {
         logger.info("User-Suche gestartet mit Query: '{}'", query);

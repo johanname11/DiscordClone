@@ -47,6 +47,12 @@ public class ChatController {
         logger.info("ChatController initialized");
     }
 
+    // Wird im Test manuell verwendet
+    public ChatController(ChatManager chatManager, SimpMessagingTemplate messagingTemplate) {
+        this.chatManager = chatManager;
+        this.messagingTemplate = messagingTemplate;
+        logger.info("ChatController initialized");
+    }
 
     // Gibt Nachrichten für Raum mit id aus
     //http anwort mit sattuscode und header
@@ -94,9 +100,10 @@ public class ChatController {
             return ResponseEntity.badRequest().body("Missing roomName or username");
         }
 
-        int roomId = chatManager.createRoom(roomName, List.of(username));
-        logger.info("Gruppenchat '{}' erstellt mit ID {}", roomName, roomId);
-        return ResponseEntity.ok("Room created with ID: " + roomId);
+        Chatroom room = chatManager.createRoom(roomName, List.of(username));
+        logger.info("Gruppenchat '{}' erstellt mit ID {}", roomName, room.getId());
+
+        return ResponseEntity.ok("room" + room.getId() + "created");
 
     }
 

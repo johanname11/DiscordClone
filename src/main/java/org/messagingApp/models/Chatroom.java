@@ -14,7 +14,6 @@ public class Chatroom {
     private static final Logger logger = LoggerFactory.getLogger(Chatroom.class);
 
     @Id
-
     private String id;
     private final long chatroomId; // Long für Konsistenz
     private final String chatroomName;

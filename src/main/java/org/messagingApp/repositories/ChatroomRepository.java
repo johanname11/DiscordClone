@@ -7,7 +7,7 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
-@Repository
+
 public interface ChatroomRepository extends MongoRepository<Chatroom, String> {
 
 
@@ -17,8 +17,7 @@ public interface ChatroomRepository extends MongoRepository<Chatroom, String> {
 
     Optional<Chatroom> findByUsersContaining(String username);
 
-    Optional<Chatroom> deleteByChatroomId(long chatroomId);
-
+    void deleteByChatroomId(long chatroomId);  // void, nicht Optional
 
 
 }
