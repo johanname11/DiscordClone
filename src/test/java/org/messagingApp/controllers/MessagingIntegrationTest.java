@@ -40,7 +40,7 @@ public class MessagingIntegrationTest {
         // Für Chatroom-Speicherung Simulation
         savedChatrooms = new ArrayList<>();
         when(chatroomRepositoryMock.findAll()).thenReturn(savedChatrooms);
-        when(chatroomRepositoryMock.count()).thenReturn(0L); // Verhindert "testRoom" beim Konstruktor
+        when(chatroomRepositoryMock.count()).thenReturn(1L); // Verhindert "testRoom" beim Konstruktor
 
         doAnswer(invocation -> {
             Chatroom saved = invocation.getArgument(0);

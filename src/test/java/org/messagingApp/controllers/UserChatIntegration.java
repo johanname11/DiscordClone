@@ -18,7 +18,6 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
-@Transactional  // Rollback nach jedem Test
 public class UserChatIntegration {
 
     @Autowired

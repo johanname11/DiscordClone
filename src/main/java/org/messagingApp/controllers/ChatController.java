@@ -57,7 +57,7 @@ public class ChatController {
     // Gibt Nachrichten für Raum mit id aus
     //http anwort mit sattuscode und header
     @GetMapping("/{id}/messages")
-    public ResponseEntity<?> getMessages(@PathVariable("id") Long id) {
+    public ResponseEntity<?> getMessages(@PathVariable("id") String id) {
         logger.info("Anfrage: Nachrichten für Raum mit ID {}", id);
         Chatroom room = chatManager.getRoomById(id);
 
@@ -115,6 +115,8 @@ public class ChatController {
         Chatroom room = chatManager.getRoomByName(roomName);
         if (room != null) {
             room.addMessage(message);
+            chatManager.saveChatroom(room);  // Änderungen in DB speichern
+
             messagingTemplate.convertAndSend("/topic/" + roomName, message);
             logger.info("Nachricht an Raum '{}' gesendet", roomName);
         } else {

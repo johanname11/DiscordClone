@@ -29,7 +29,7 @@ public class MongoDBConnectionTest {
 
     @Test
     public void testSaveAndFindChatroom() {
-        Chatroom chatroom = new Chatroom(9999L, testRoomName, List.of("user1", "user2"));
+        Chatroom chatroom = new Chatroom("9999", testRoomName, List.of("user1", "user2"));  // ID als String
         chatroomRepository.save(chatroom);
 
         Optional<Chatroom> found = chatroomRepository.findByChatroomName(testRoomName);

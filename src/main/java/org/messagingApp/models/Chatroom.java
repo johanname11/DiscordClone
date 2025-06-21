@@ -15,20 +15,23 @@ public class Chatroom {
 
     @Id
     private String id;
-    private final long chatroomId; // Long für Konsistenz
+    private final String chatroomId; // Long für Konsistenz
     private final String chatroomName;
     private final List<String> users;
-    private final List<Message> messages;
+    private List<Message> messages;
 
-    public Chatroom(long id, String chatroomName, List<String> usernames) {
+    public Chatroom(String id, String chatroomName, List<String> users) {
         this.chatroomId = id;
         this.chatroomName = chatroomName;
-        this.users = new ArrayList<>(usernames);
+        this.users = new ArrayList<>(users);
         this.messages = new ArrayList<>();
-        logger.info("Chatroom '{}' (ID: {}) created with users: {}", chatroomName, id, usernames);
+        logger.info("Chatroom '{}' (ID: {}) created with users: {}", chatroomName, id, users);
     }
 
     public void addMessage(Message message) {
+        if (messages == null) {
+            messages = new ArrayList<>();
+        }
         messages.add(message);
         logger.info("Message added to chatroom '{}': {}: {}", chatroomName, message.getSender(), message.getContent());
     }
@@ -62,7 +65,7 @@ public class Chatroom {
         return messages;
     }
 
-    public long getId() {
+    public String getId() {
         return chatroomId;
     }
 

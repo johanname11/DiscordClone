@@ -36,7 +36,7 @@ public class ChatManagerTest {
     void testCreateDirectChat_returnsExistingChat_ifPresent() {
         List<String> participants = List.of("alice", "bob");
 
-        Chatroom existing = new Chatroom(1L, "DM-alice-bob", participants);
+        Chatroom existing = new Chatroom("1", "DM-alice-bob", participants);
         when(chatroomRepository.findAll()).thenReturn(List.of(existing));
 
         Chatroom result = chatManager.createDirectChat(participants);
@@ -62,22 +62,22 @@ public class ChatManagerTest {
     void testCreateRoom_createsGroupChatAndReturnsId() {
         List<String> users = List.of("alice", "bob");
 
-        Chatroom savedChat = new Chatroom(42L, "group1", users);
+        Chatroom savedChat = new Chatroom("42", "group1", users);
         when(chatroomRepository.save(any())).thenReturn(savedChat);
 
         Chatroom resultChatroom = chatManager.createRoom("group1", users);
 
         assertNotNull(resultChatroom);
-        assertEquals(42L, resultChatroom.getId());
+        assertEquals("42", resultChatroom.getId());
         verify(chatroomRepository).save(any(Chatroom.class));
     }
 
     @Test
     void testGetRoomById_returnsCorrectRoom() {
-        Chatroom room = new Chatroom(2L, "room2", List.of("alice"));
-        when(chatroomRepository.findByChatroomId(2L)).thenReturn(Optional.of(room));
+        Chatroom room = new Chatroom("2", "room2", List.of("alice"));
+        when(chatroomRepository.findByChatroomId("2")).thenReturn(Optional.of(room));
 
-        Chatroom result = chatManager.getRoomById(2L);
+        Chatroom result = chatManager.getRoomById("2");
 
         assertNotNull(result);
         assertEquals("room2", result.getChatroomName());
@@ -85,22 +85,22 @@ public class ChatManagerTest {
 
     @Test
     void testGetRoomById_returnsNull_ifNotFound() {
-        when(chatroomRepository.findByChatroomId(5L)).thenReturn(Optional.empty());
+        when(chatroomRepository.findByChatroomId("5")).thenReturn(Optional.empty());
 
-        Chatroom result = chatManager.getRoomById(5L);
+        Chatroom result = chatManager.getRoomById("5");
 
         assertNull(result);
     }
 
     @Test
     void testGetRoomByName_returnsCorrectRoom() {
-        Chatroom room = new Chatroom(3L, "room3", List.of("bob"));
+        Chatroom room = new Chatroom("3", "room3", List.of("bob"));
         when(chatroomRepository.findByChatroomName("room3")).thenReturn(Optional.of(room));
 
         Chatroom result = chatManager.getRoomByName("room3");
 
         assertNotNull(result);
-        assertEquals(3L, result.getId());
+        assertEquals("3", result.getId());
     }
 
     @Test
@@ -114,9 +114,9 @@ public class ChatManagerTest {
 
     @Test
     void testGetAllChatsForUser_returnsMatchingRooms() {
-        Chatroom r1 = new Chatroom(1L, "a", List.of("alice", "bob"));
-        Chatroom r2 = new Chatroom(2L, "b", List.of("bob", "charlie"));
-        Chatroom r3 = new Chatroom(3L, "c", List.of("alice"));
+        Chatroom r1 = new Chatroom("1", "a", List.of("alice", "bob"));
+        Chatroom r2 = new Chatroom("2", "b", List.of("bob", "charlie"));
+        Chatroom r3 = new Chatroom("3", "c", List.of("alice"));
 
         when(chatroomRepository.findAll()).thenReturn(List.of(r1, r2, r3));
 
@@ -129,10 +129,10 @@ public class ChatManagerTest {
 
     @Test
     void testDeleteRoom_delegatesToRepository() {
-        doNothing().when(chatroomRepository).deleteByChatroomId(42L);
+        doNothing().when(chatroomRepository).deleteByChatroomId("42");
 
-        chatManager.deleteRoom(42L);
+        chatManager.deleteRoom("42");
 
-        verify(chatroomRepository, times(1)).deleteByChatroomId(42L);
+        verify(chatroomRepository, times(1)).deleteByChatroomId("42");
     }
 }

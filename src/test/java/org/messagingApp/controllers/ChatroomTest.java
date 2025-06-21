@@ -1,4 +1,5 @@
 package org.messagingApp.controllers;
+
 import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,7 +17,7 @@ public class ChatroomTest {
 
     @BeforeEach
     void setUp() {
-        chatroom = new Chatroom(1L, "TestRoom", Arrays.asList("alice", "bob"));
+        chatroom = new Chatroom("1", "TestRoom", Arrays.asList("alice", "bob"));  // ID als String
         message1 = new Message("alice", "Hello");
         message2 = new Message("bob", "Hi there");
     }
@@ -81,7 +82,7 @@ public class ChatroomTest {
 
     @Test
     void testGetters() {
-        assertEquals(1L, chatroom.getId());
+        assertEquals("1", chatroom.getId());  // String statt Long
         assertEquals("TestRoom", chatroom.getChatroomName());
 
         List<String> users = chatroom.getUsers();
