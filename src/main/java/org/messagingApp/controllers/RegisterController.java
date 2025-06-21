@@ -1,6 +1,7 @@
 package org.messagingApp.controllers;
 
 import org.messagingApp.UserManager;
+import org.messagingApp.repositories.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Controller;
@@ -14,15 +15,16 @@ public class RegisterController {
     private final UserManager userManager;
     private static final Logger logger = LoggerFactory.getLogger(RegisterController.class);
 
-    // mit Singleton gearbeitet
-    // warum bruahce ich das ?
-    public RegisterController() {
-        this.userManager = UserManager.getInstance();
-        logger.info("RegisterController initialized");
+
+
+    public RegisterController(UserRepository userRepository) {
+        this.userManager = UserManager.getInstance(userRepository);
+        logger.info("RegisterController initialisiert.");
     }
 
     // Konstruktor für Tests
     public RegisterController(UserManager userManager) {
+
         this.userManager = userManager;
     }
 
