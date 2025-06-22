@@ -30,9 +30,12 @@ public class UserManager {
 
     public boolean registerUser(String username, String email, String password) {
 
-        if (username == null || email == null || password == null) {
-            logger.warn("Registrierung fehlgeschlagen: Einer der Parameter ist null.");
-            throw new NullPointerException("Username, Email und Passwort dürfen nicht null sein.");
+        if (username == null || username.trim().isEmpty() ||
+                email == null || email.trim().isEmpty() ||
+                password == null || password.trim().isEmpty()) {
+
+            logger.warn("Registrierung fehlgeschlagen: Einer der Parameter ist null oder leer.");
+            return false; // oder throw new IllegalArgumentException(...)
         }
         if (userRepository.findByUsername(username).isPresent()) {
             logger.warn("Registrierungsversuch fehlgeschlagen: Benutzer '{}' existiert bereits.", username);
@@ -42,6 +45,10 @@ public class UserManager {
         userRepository.save(user); // save to db
         logger.info("Neuer Benutzer registriert: '{}', E-Mail: '{}'", username, email);
         return true;
+    }
+
+    public boolean userExists(String username) {
+        return userRepository.findByUsername(username).isPresent(); // oder was auch immer du nutzt
     }
 
     public User getUser(String username) {
