@@ -5,11 +5,13 @@ import org.junit.jupiter.api.Test;
 import org.messagingApp.ChatManager;
 import org.messagingApp.UserManager;
 import org.messagingApp.models.Chatroom;
+import org.messagingApp.models.Message;
 import org.messagingApp.models.User;
 import org.messagingApp.repositories.ChatroomRepository;
 import org.messagingApp.repositories.UserRepository;
 import org.mockito.Mockito;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -87,5 +89,56 @@ public class MessagingIntegrationTest {
 
         // Sicherstellen, dass gespeichert wurde
         verify(chatroomRepositoryMock, times(1)).save(any(Chatroom.class));
+    }
+
+    @Test
+    void testUserRegistrationChatCreationAndMessageSending() {
+        String aliceName = uniqueUsername("alice");
+        String bobName = uniqueUsername("bob");
+
+        User alice = new User(aliceName, "alice@example.com", "pw1");
+        User bob = new User(bobName, "bob@example.com", "pw2");
+
+        // Registrierung vorbereiten
+        when(userRepositoryMock.findByUsername(aliceName)).thenReturn(Optional.empty());
+        when(userRepositoryMock.findByUsername(bobName)).thenReturn(Optional.empty());
+
+        when(userRepositoryMock.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // Registrierung
+        assertTrue(userManager.registerUser(aliceName, "alice@example.com", "pw1"));
+        assertTrue(userManager.registerUser(bobName, "bob@example.com", "pw2"));
+
+        // Nach Registrierung: findByUsername aktualisieren
+        when(userRepositoryMock.findByUsername(aliceName)).thenReturn(Optional.of(alice));
+        when(userRepositoryMock.findByUsername(bobName)).thenReturn(Optional.of(bob));
+
+        assertNotNull(userManager.getUser(aliceName));
+        assertNotNull(userManager.getUser(bobName));
+
+        // Chatroom erstellen
+        Chatroom room = chatManager.createDirectChat(List.of(aliceName, bobName));
+        assertNotNull(room);
+
+        // Nachricht erstellen und senden
+        Message message = new Message();
+        message.setSender(aliceName);
+        message.setContent("Hallo Bob, wie geht's?");
+        message.setTimestamp(LocalDateTime.now());
+
+        room.addMessage(message); // wichtig: Methode muss Liste initialisieren
+
+        // Speichern
+        chatroomRepositoryMock.save(room);
+
+        // Sicherstellen, dass gespeichert wurde
+        verify(chatroomRepositoryMock, times(2)).save(any(Chatroom.class)); // 1x bei Chat-Erstellung, 1x bei Nachricht
+
+        // Prüfen, ob Nachricht drin ist
+        assertEquals(1, room.getMessages().size());
+        Message savedMessage = room.getMessages().get(0);
+        assertEquals("Hallo Bob, wie geht's?", savedMessage.getContent());
+        assertEquals(aliceName, savedMessage.getSender());
+        assertNotNull(savedMessage.getTimestamp());
     }
 }

@@ -47,6 +47,16 @@ public class ChatManager {
     public Chatroom createDirectChat(List<String> participants) {
         logger.info("Versuche, Direct Chat für Teilnehmer {} zu erstellen oder zu finden.", participants);
 
+
+        for (String participant : participants) {
+            if(!userManager.userExists(participant)) {
+                logger.warn("Teilnehmer '{}' existiert bereits.", participant);
+                throw new IllegalArgumentException("User does not exist: " + participant);
+
+            }
+            else {
+                logger.info("Teilnehmer '{}' existiert.", participant);
+        }}
         List<Chatroom> allRooms = chatroomRepository.findAll();
 
         // Prüfen, ob Chatroom mit genau diesen Teilnehmern existiert
