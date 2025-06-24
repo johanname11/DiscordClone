@@ -50,7 +50,6 @@ public class UserManager {
     public boolean userExists(String username) {
         return userRepository.findByUsername(username).isPresent(); // oder was auch immer du nutzt
     }
-
     public User getUser(String username) {
         return userRepository.findByUsername(username).orElse(null);
     }
@@ -60,8 +59,7 @@ public class UserManager {
                 .map(User::getUsername)
                 .collect(Collectors.toList());
         logger.info("Alle Benutzernamen abgerufen, Anzahl: {}", usernames.size());
-        return usernames;
-    }
+        return usernames;}
 
     public List<String> searchUsers(String query) {
         List<User> users= userRepository.findByUsernameContainingIgnoreCase(query);

@@ -1,0 +1,56 @@
+# Run with: docker compose up -d --build
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      - container.env
+    volumes:
+      - ./container.env:/app/.env
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mongodb
+      - mongodb-new
+
+  mariadb:
+    image: mariadb
+    container_name: mariadb-sose25
+    environment:
+      MYSQL_ROOT_PASSWORD: ultr4_s4ve_pwd
+      MYSQL_DATABASE: musicmanagerdb
+      MYSQL_USER: musicmanageruser
+      MYSQL_PASSWORD: sup3r_s4ve_pwd
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data_sose25:/var/lib/mysql
+      - db_conf_sose25:/etc/mysql
+
+  mongodb-new:
+    image: mongo
+    container_name: mongodb-sose25
+    ports:
+      - 27017:27017
+    volumes:
+      - mongodb_data_sose25:/data/db
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=musicmanageruser
+      - MONGO_INITDB_ROOT_PASSWORD=sup3r_s4ve_pwd
+
+  frontend:
+    container_name: musicmanager-frontend-sose25
+    image: nginx
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+    ports:
+      - "3030:80"
+    depends_on:
+      - backend
+
+volumes:
+  db_data_sose25:
+  db_conf_sose25:
+  mongodb_data_sose25:
