@@ -1,14 +1,9 @@
-version: '3.8'
-
 services:
   backend:
     build:
-      context: ..
-      dockerfile: container/Dockerfile.backend
-    env_file:
-      - ./environment.env
-    volumes:
-      - ./container.env:/app/.env
+      context: .
+      dockerfile: container/Dockerfile
+
     ports:
       - "3000:3000"
     depends_on:
@@ -24,13 +19,12 @@ services:
       - MONGO_INITDB_DATABASE=DiscordClone
     volumes:
       - mongodb_data:/data/db
-      - ./mongo-init:/docker-entrypoint-initdb.d  # <== Hier liegen deine JSON-Dateien
-
+      - ./container/mongo-init:/docker-entrypoint-initdb.d  # <== korrekt
 
   springboot-app:
     build:
-      context: ..
-      dockerfile: container/Dockerfile
+      context: .   # <== WAR vorher `..`, das war falsch!
+      dockerfile: ./container/Dockerfile
     container_name: springboot-app
     ports:
       - "8080:8080"
@@ -38,7 +32,6 @@ services:
       - SPRING_DATA_MONGODB_URI=mongodb://mongoadmin:secret@mongodb:27017/DiscordClone?authSource=admin
     depends_on:
       - mongodb
-
 
 volumes:
   mongodb_data:
