@@ -25,12 +25,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
             .setAllowedOriginPatterns("*")
             .withSockJS(); //
   }
-
   @Override
   public void configureMessageBroker(MessageBrokerRegistry config) {
     config.setApplicationDestinationPrefixes("/app"); // matches @MessageMapping
     config.enableSimpleBroker("/topic", "/queue");//for group messaging 
     config.setUserDestinationPrefix("/user"); // needed for convertAndSendToUser
-  }
-
-}
+     }}

@@ -1,4 +1,4 @@
-package messagingApp.controllers;
+package org.messagingApp.controllers;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;

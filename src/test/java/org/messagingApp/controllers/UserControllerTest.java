@@ -1,4 +1,4 @@
-package messagingApp.controllers;
+package org.messagingApp.controllers;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

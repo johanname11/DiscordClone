@@ -47,11 +47,17 @@ public class ChatController {
         logger.info("ChatController initialized");
     }
 
+    // Wird im Test manuell verwendet
+    public ChatController(ChatManager chatManager, SimpMessagingTemplate messagingTemplate) {
+        this.chatManager = chatManager;
+        this.messagingTemplate = messagingTemplate;
+        logger.info("ChatController initialized");
+    }
 
     // Gibt Nachrichten für Raum mit id aus
     //http anwort mit sattuscode und header
     @GetMapping("/{id}/messages")
-    public ResponseEntity<?> getMessages(@PathVariable("id") Long id) {
+    public ResponseEntity<?> getMessages(@PathVariable("id") String id) {
         logger.info("Anfrage: Nachrichten für Raum mit ID {}", id);
         Chatroom room = chatManager.getRoomById(id);
 
@@ -94,9 +100,10 @@ public class ChatController {
             return ResponseEntity.badRequest().body("Missing roomName or username");
         }
 
-        int roomId = chatManager.createRoom(roomName, List.of(username));
-        logger.info("Gruppenchat '{}' erstellt mit ID {}", roomName, roomId);
-        return ResponseEntity.ok("Room created with ID: " + roomId);
+        Chatroom room = chatManager.createRoom(roomName, List.of(username));
+        logger.info("Gruppenchat '{}' erstellt mit ID {}", roomName, room.getId());
+
+        return ResponseEntity.ok("room" + room.getId() + "created");
 
     }
 
@@ -108,6 +115,8 @@ public class ChatController {
         Chatroom room = chatManager.getRoomByName(roomName);
         if (room != null) {
             room.addMessage(message);
+            chatManager.saveChatroom(room);  // Änderungen in DB speichern
+
             messagingTemplate.convertAndSend("/topic/" + roomName, message);
             logger.info("Nachricht an Raum '{}' gesendet", roomName);
         } else {

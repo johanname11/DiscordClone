@@ -37,7 +37,7 @@ public class RegisterController {
                                @RequestParam String email,
                                @RequestParam String password) {
 
-        // **Hier die Validierung ganz am Anfang**
+        //validation
         if (username == null || username.trim().isEmpty() ||
                 email == null || email.trim().isEmpty() ||
                 password == null || password.trim().isEmpty()) {

@@ -1,9 +1,8 @@
-package messagingApp.controllers;
+package org.messagingApp.controllers;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import java.lang.reflect.Field;
 import java.util.*;
 
 import org.junit.jupiter.api.*;
@@ -20,14 +19,11 @@ public class UserManagerTest {
     private UserRepository userRepository;
 
     @BeforeEach
-    void setup() throws Exception {
+    void setup() {
         MockitoAnnotations.openMocks(this); // Mocks initialisieren
 
-        // Singleton zurücksetzen via Reflection
-        resetSingleton(UserManager.class, "instance");
-
-        // UserManager mit Mock initialisieren
-        userManager = UserManager.getInstance(userRepository);
+        // UserManager als normale Instanz (kein Singleton mehr)
+        userManager = new UserManager(userRepository);
 
         // Beispielhafte Initialdaten vorbereiten (testUser1, testUser2)
         User testUser1 = new User("testUser1", "test1@mail.com", "pw1");
@@ -57,12 +53,6 @@ public class UserManagerTest {
     }
 
     @Test
-    void testSingletonInstance() {
-        UserManager anotherInstance = UserManager.getInstance();
-        assertSame(userManager, anotherInstance, "UserManager sollte ein Singleton sein");
-    }
-
-    @Test
     void testInitialUsersPresent() {
         assertNotNull(userManager.getUser("testUser1"));
         assertNotNull(userManager.getUser("testUser2"));
@@ -74,10 +64,8 @@ public class UserManagerTest {
         String email = "new@example.com";
         String pwd = "password123";
 
-        // Kein User mit "newUser" im Repo vorhanden
         when(userRepository.findByUsername(username)).thenReturn(Optional.empty());
 
-        // Beim Speichern keine Aktion nötig, kann aber geprüft werden
         doAnswer(invocation -> {
             User u = invocation.getArgument(0);
             assertEquals(username, u.getUsername());
@@ -86,25 +74,21 @@ public class UserManagerTest {
         }).when(userRepository).save(any(User.class));
 
         boolean result = userManager.registerUser(username, email, pwd);
-        assertTrue(result, "Neuer User sollte erfolgreich registriert werden");
-
-        // getUser soll jetzt Optional.empty zurückgeben, da Mock noch nicht aktualisiert (hier Test nur RegisterUser-Return)
+        assertTrue(result);
     }
 
     @Test
     void testRegisterUserDuplicateFails() {
         String username = "dupUser";
 
-        // Erste Registrierung: User noch nicht vorhanden
         when(userRepository.findByUsername(username)).thenReturn(Optional.empty());
-        when(userRepository.save(any(User.class))).then(invocation -> null);
+        when(userRepository.save(any(User.class))).thenReturn(null);
         boolean firstRegister = userManager.registerUser(username, "dup@example.com", "pwd");
         assertTrue(firstRegister);
 
-        // Zweiter Versuch: User bereits vorhanden
         when(userRepository.findByUsername(username)).thenReturn(Optional.of(new User(username, "dup@example.com", "pwd")));
         boolean secondRegister = userManager.registerUser(username, "other@example.com", "pwd2");
-        assertFalse(secondRegister, "Registrierung mit vorhandenem Username sollte fehlschlagen");
+        assertFalse(secondRegister);
     }
 
     @Test
@@ -117,7 +101,7 @@ public class UserManagerTest {
     @Test
     void testGetUserNotExists() {
         User user = userManager.getUser("nonExistingUser");
-        assertNull(user, "Nicht existierender User sollte null zurückgeben");
+        assertNull(user);
     }
 
     @Test
@@ -138,13 +122,6 @@ public class UserManagerTest {
     void testRegisterUserWithNulls() {
         assertThrows(NullPointerException.class, () -> {
             userManager.registerUser(null, null, null);
-        }, "Sollte NullPointerException werfen bei null-Parametern");
-    }
-
-    // Hilfsmethode zum Zurücksetzen des Singleton-Instances via Reflection
-    private void resetSingleton(Class<?> clazz, String fieldName) throws Exception {
-        Field field = clazz.getDeclaredField(fieldName);
-        field.setAccessible(true);
-        field.set(null, null);
+        });
     }
 }
