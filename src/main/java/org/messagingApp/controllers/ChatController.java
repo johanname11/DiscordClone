@@ -100,7 +100,7 @@ public class ChatController {
             return ResponseEntity.badRequest().body("Missing roomName or username");
         }
 
-        Chatroom room = chatManager.createRoom(roomName, List.of(username));
+        Chatroom room = chatManager.createGroupChat(roomName, List.of(username));
         logger.info("Gruppenchat '{}' erstellt mit ID {}", roomName, room.getId());
 
         return ResponseEntity.ok("room" + room.getId() + "created");

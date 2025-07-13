@@ -77,7 +77,7 @@ public class ChatManager {
     }
 
     // Erstelle Gruppenchat
-    public Chatroom createRoom(String roomName, List<String> usernames) {
+    public Chatroom createGroupChat(String roomName, List<String> usernames) {
         String newId = generateId();
         Chatroom room = new Chatroom(newId, roomName, usernames);
         chatroomRepository.save(room);
@@ -94,6 +94,7 @@ public class ChatManager {
         logger.info("Suche Chatroom mit Namen '{}'", roomName);
         return chatroomRepository.findByChatroomName(roomName).orElse(null);
     }
+
 
     public List<Chatroom> getAllChatsForUser(String username) {
         logger.info("Hole alle Chats für Benutzer '{}'", username);
