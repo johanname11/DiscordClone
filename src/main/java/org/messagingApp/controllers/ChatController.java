@@ -12,6 +12,7 @@ import org.messagingApp.repositories.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
@@ -72,18 +73,23 @@ public class ChatController {
 
     // Direktchat erstellen
     @PostMapping("/direct")
-    public Chatroom createDirectChat(@RequestBody List<String> participants) {
+    public ResponseEntity<Chatroom> createDirectChat(@RequestBody List<String> participants) {
         logger.info("Erstelle Direktchat für Teilnehmer: {}", participants);
         Chatroom chatroom = chatManager.createDirectChat(participants);
+        if (participants == null || participants.isEmpty()) {
+            return ResponseEntity.badRequest().build();
+        }
         logger.info("Direktchat erstellt mit Name {}", chatroom.getChatroomName());
-        return chatroom;
+        return ResponseEntity.status(HttpStatus.CREATED).body(chatroom);
     }
 
     // Alle Chats für User holen
     @GetMapping("/user-chats")
-    public List<Chatroom> getAllChatsForUser(@RequestParam String username) {
+    public ResponseEntity<List<Chatroom>> getAllChatsForUser(@RequestParam String username) {
         logger.info("Hole alle Chats für User '{}'", username);
-        return chatManager.getAllChatsForUser(username);
+        List<Chatroom> chats = chatManager.getAllChatsForUser(username);
+
+        return ResponseEntity.ok(chats);
     }
 
     // Gruppenchat erstellen
@@ -134,8 +140,9 @@ public class ChatController {
     }
     // Für Suche
     @GetMapping("/user/chatrooms")
-    public List<Chatroom> getUserRooms(@RequestParam("username") String username) {
+    public ResponseEntity<List<Chatroom>> getUserRooms(@RequestParam String username) {
         logger.info("Hole Chatrooms für User '{}'", username);
-        return chatManager.getAllChatsForUser(username);
+        List<Chatroom> rooms = chatManager.getAllChatsForUser(username);
+        return ResponseEntity.ok(rooms);
     }
 }

@@ -7,6 +7,7 @@ import org.messagingApp.repositories.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -30,18 +31,18 @@ public class UserController {
 
 
     @GetMapping("/search")
-    public List<String> searchUsers(@RequestParam("query") String query) {
+    public ResponseEntity<List<String>> searchUsers(@RequestParam("query") String query) {
         logger.info("User-Suche gestartet mit Query: '{}'", query);
         List<String> results = userManager.searchUsers(query);
         logger.info("User-Suche für Query '{}' ergab {} Treffer", query, results.size());
-        return results;
+        return ResponseEntity.ok(results);
     }
 
     @GetMapping("/all")
-    public List<String> getAllUsers() {
+    public ResponseEntity<List<String>> getAllUsers() {
         logger.info("Abruf aller Usernamen");
         List<String> allUsers = userManager.printAllUsernames();
         logger.info("Insgesamt {} User gefunden", (allUsers == null ? "null" : allUsers.size()));
-        return allUsers;
+        return ResponseEntity.ok(allUsers);
     }
 }

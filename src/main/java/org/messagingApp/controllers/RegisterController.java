@@ -5,6 +5,9 @@ import org.messagingApp.repositories.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,37 +29,35 @@ public class RegisterController {
 
 
     @GetMapping("/register")
-    public String showRegisterPage() {
+    public ResponseEntity<String> showRegisterPage() {
         logger.info("Registerseite aufgerufen");
-        return "register"; // Spring erwartet register.html im templates Ordner
+        return ResponseEntity.ok("register"); // Spring erwartet register.html im templates Ordner
     }
 
 
     @PostMapping("/register")
-    public String registerUser(@RequestParam String username,
-                               @RequestParam String email,
-                               @RequestParam String password) {
+    public ResponseEntity<Void> registerUser(@RequestParam String username,
+                                             @RequestParam String email,
+                                             @RequestParam String password) {
 
-        // 1. Validation (wird jetzt auch im Manager nochmals geprüft)
-        if (username == null || username.trim().isEmpty() ||
-                email    == null || email.trim().isEmpty()    ||
-                password == null || password.trim().isEmpty()) {
-
+        if (username == null || username.isBlank() || email == null || email.isBlank() || password == null || password.isBlank()) {
             logger.warn("Registrierung fehlgeschlagen: Ungültige Eingaben");
-            return "redirect:/register?error=invalid";
+            HttpHeaders headers = new HttpHeaders();
+            headers.add("Location", "/register?error=invalid");
+            return new ResponseEntity<>(headers, HttpStatus.BAD_REQUEST);
         }
-
         logger.info("Registrierungsversuch: username={}, email={}", username, email);
-
-        // 2. Delegate to UserManager
         boolean registered = userManager.registerUser(username, email, password);
-
         if (registered) {
             logger.info("Benutzer '{}' erfolgreich registriert", username);
-            return "redirect:/index.html?username=" + username;
+            HttpHeaders headers = new HttpHeaders();
+            headers.add("Location", "/index.html?username=" + username);
+            return new ResponseEntity<>(headers, HttpStatus.CREATED);
         } else {
             logger.warn("Registrierung fehlgeschlagen: Benutzer '{}' existiert bereits", username);
-            return "redirect:/register?error=userexists";
-        }
-    }
+            HttpHeaders headers = new HttpHeaders();
+            headers.add("Location", "/register?error=userexists");
+            return new ResponseEntity<>(headers, HttpStatus.CONFLICT);
+        }}
+
 }
