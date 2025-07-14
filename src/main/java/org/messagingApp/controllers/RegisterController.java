@@ -37,16 +37,18 @@ public class RegisterController {
                                @RequestParam String email,
                                @RequestParam String password) {
 
-        //validation
+        // 1. Validation (wird jetzt auch im Manager nochmals geprüft)
         if (username == null || username.trim().isEmpty() ||
-                email == null || email.trim().isEmpty() ||
+                email    == null || email.trim().isEmpty()    ||
                 password == null || password.trim().isEmpty()) {
+
             logger.warn("Registrierung fehlgeschlagen: Ungültige Eingaben");
             return "redirect:/register?error=invalid";
         }
 
         logger.info("Registrierungsversuch: username={}, email={}", username, email);
 
+        // 2. Delegate to UserManager
         boolean registered = userManager.registerUser(username, email, password);
 
         if (registered) {
@@ -56,7 +58,5 @@ public class RegisterController {
             logger.warn("Registrierung fehlgeschlagen: Benutzer '{}' existiert bereits", username);
             return "redirect:/register?error=userexists";
         }
-
-
     }
 }

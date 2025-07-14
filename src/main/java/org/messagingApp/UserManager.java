@@ -12,40 +12,27 @@ import org.messagingApp.repositories.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
-public class UserManager {
+public class UserManager implements UserDetailsService {
 
     private static final Logger logger = LoggerFactory.getLogger(UserManager.class);
-
+    private final PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
-
     @Autowired
-    public UserManager(UserRepository userRepository) {
+    public UserManager(PasswordEncoder passwordEncoder, UserRepository userRepository) {
+        this.passwordEncoder = passwordEncoder;
         this.userRepository = userRepository;
     }
 
 
 
-    public boolean registerUser(String username, String email, String password) {
 
-        if (username == null || username.trim().isEmpty() ||
-                email == null || email.trim().isEmpty() ||
-                password == null || password.trim().isEmpty()) {
-
-            logger.warn("Registrierung fehlgeschlagen: Einer der Parameter ist null oder leer.");
-            return false; // oder throw new IllegalArgumentException(...)
-        }
-        if (userRepository.findByUsername(username).isPresent()) {
-            logger.warn("Registrierungsversuch fehlgeschlagen: Benutzer '{}' existiert bereits.", username);
-            return false;
-        }
-        User user = UserFactory.createUser(username, email, password);
-        userRepository.save(user); // save to db
-        logger.info("Neuer Benutzer registriert: '{}', E-Mail: '{}'", username, email);
-        return true;
-    }
 
     public boolean userExists(String username) {
         return userRepository.findByUsername(username).isPresent(); // oder was auch immer du nutzt
@@ -69,5 +56,48 @@ public class UserManager {
         logger.info("Benutzersuche mit Query '{}', Treffer: {}", query, result.size());
         return result;
     }
+
+    @Override
+    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+        User user = userRepository
+                .findByUsername(username)
+                .orElseThrow(() -> new UsernameNotFoundException("User '" + username + "' nicht gefunden"));
+
+        return org.springframework.security.core.userdetails.User
+                .withUsername(user.getUsername())
+                .password(user.getPassword())      // hashed password
+                .roles("USER")
+                .build();
+    }
+
+
+    public boolean registerUser(String username, String email, String rawPassword) {
+        //validaiton
+        if (username == null || username.trim().isEmpty()
+                || email    == null || email.trim().isEmpty()
+                || rawPassword == null || rawPassword.trim().isEmpty()) {
+
+            logger.warn("Registrierung fehlgeschlagen: Ungültige Eingaben (username='{}', email='{}')",
+                    username, email);
+            return false;
+        }
+
+        // duplicate check
+        if (userRepository.findByUsername(username).isPresent()) {
+            logger.warn("Registrierungsversuch fehlgeschlagen: Benutzer '{}' existiert bereits.", username);
+            return false;
+        }
+
+        //hash password
+        String hashed = passwordEncoder.encode(rawPassword);
+
+        // create user
+        User newUser = UserFactory.createUser(username, email, hashed);
+        userRepository.save(newUser);
+
+        logger.info("Benutzer '{}' erfolgreich angelegt (E-Mail: '{}').", username, email);
+        return true;
+    }
+
 
 }

@@ -14,9 +14,6 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     private static final Logger logger = LoggerFactory.getLogger(WebSocketConfig.class);
 
-
-
-
   //entry point for websocket config 
   @Override
   public void registerStompEndpoints(StompEndpointRegistry registry) {
