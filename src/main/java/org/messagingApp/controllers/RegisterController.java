@@ -2,6 +2,8 @@ package org.messagingApp.controllers;
 
 import org.messagingApp.UserManager;
 import org.messagingApp.repositories.UserRepository;
+import org.messagingApp.exceptions.UserAlreadyExistsException;
+import org.messagingApp.exceptions.InvalidInputException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,7 +46,8 @@ public class RegisterController {
             logger.warn("Registrierung fehlgeschlagen: Ungültige Eingaben");
             HttpHeaders headers = new HttpHeaders();
             headers.add("Location", "/register?error=invalid");
-            return new ResponseEntity<>(headers, HttpStatus.BAD_REQUEST);
+            throw new InvalidInputException("Username, email and password must not be empty");
+
         }
         logger.info("Registrierungsversuch: username={}, email={}", username, email);
         boolean registered = userManager.registerUser(username, email, password);

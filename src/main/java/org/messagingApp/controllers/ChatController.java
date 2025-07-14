@@ -7,8 +7,16 @@ import java.util.Map;
 import org.messagingApp.ChatManager;
 import org.messagingApp.models.Chatroom;
 import org.messagingApp.models.Message;
-import org.messagingApp.repositories.ChatroomRepository;
-import org.messagingApp.repositories.UserRepository;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+
+import org.messagingApp.ChatManager;
+import org.messagingApp.exceptions.RoomNotFoundException;
+import org.messagingApp.exceptions.InvalidInputException;
+import org.messagingApp.models.Chatroom;
+import org.messagingApp.models.Message;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,13 +25,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RequestMapping("/api/chat") // this is the endpoint
 @RestController
@@ -36,7 +38,6 @@ public class ChatController {
     private static final Logger logger = LoggerFactory.getLogger(ChatController.class);
 
     private final SimpMessagingTemplate messagingTemplate;// spring boot objekt mit dem man nachrichten an den ChatController senden kann
-    private UserRepository userRepository;
 
 
     @Autowired
@@ -64,10 +65,11 @@ public class ChatController {
 
         if (room != null) {
             logger.info("Raum {} gefunden, sende {} Nachrichten", id, room.getMessages().size());
-            return ResponseEntity.ok(room.getMessages());
+            throw new RoomNotFoundException(id);
+
         } else {
             logger.warn("Raum mit ID {} nicht gefunden", id);
-            return ResponseEntity.badRequest().body(Map.of("error", "Room not found: " + id));
+            return ResponseEntity.ok(room.getMessages());
         }
     }
 
@@ -77,7 +79,9 @@ public class ChatController {
         logger.info("Erstelle Direktchat für Teilnehmer: {}", participants);
         Chatroom chatroom = chatManager.createDirectChat(participants);
         if (participants == null || participants.isEmpty()) {
-            return ResponseEntity.badRequest().build();
+            logger.warn("Invalid participants list");
+            throw new InvalidInputException("Participant list must not be empty");
+
         }
         logger.info("Direktchat erstellt mit Name {}", chatroom.getChatroomName());
         return ResponseEntity.status(HttpStatus.CREATED).body(chatroom);
@@ -87,6 +91,10 @@ public class ChatController {
     @GetMapping("/user-chats")
     public ResponseEntity<List<Chatroom>> getAllChatsForUser(@RequestParam String username) {
         logger.info("Hole alle Chats für User '{}'", username);
+        if (username == null || username.isBlank()) {
+            logger.warn("Username parameter missing");
+            throw new InvalidInputException("Username must be provided");
+        }
         List<Chatroom> chats = chatManager.getAllChatsForUser(username);
 
         return ResponseEntity.ok(chats);
@@ -103,7 +111,8 @@ public class ChatController {
 
         if (roomName == null || username == null) {
             logger.warn("Fehlende Parameter: roomName oder username");
-            return ResponseEntity.badRequest().body("Missing roomName or username");
+            throw new InvalidInputException("roomName and username are required");
+
         }
 
         Chatroom room = chatManager.createGroupChat(roomName, List.of(username));
@@ -119,20 +128,27 @@ public class ChatController {
         message.setTimestamp(LocalDateTime.now());
 
         Chatroom room = chatManager.getRoomByName(roomName);
-        if (room != null) {
+        if (room == null) {
+            logger.error("Raum '{}' nicht gefunden", roomName);
+            throw new RoomNotFoundException(roomName);
+        }
+        else  {
             room.addMessage(message);
             chatManager.saveChatroom(room);  // Änderungen in DB speichern
 
             messagingTemplate.convertAndSend("/topic/" + roomName, message);
             logger.info("Nachricht an Raum '{}' gesendet", roomName);
-        } else {
-            logger.warn("Raum '{}' nicht gefunden. Nachricht nicht gesendet.", roomName);
         }
     }
 
     @MessageMapping("/direct/{recipientUsername}")
     public void handleDirectMessage(@DestinationVariable String recipientUsername, Message message) {
         logger.info("Direktnachricht an '{}': {}: {}", recipientUsername, message.getSender(), message.getContent());
+
+        if (recipientUsername == null || recipientUsername.isBlank()) {
+            logger.warn("Recipient username missing");
+            throw new InvalidInputException("Recipient username is required");
+        }
         message.setTimestamp(LocalDateTime.now());
 
         // Nachricht nur an den Empfänger schicken
@@ -141,7 +157,10 @@ public class ChatController {
     // Für Suche
     @GetMapping("/user/chatrooms")
     public ResponseEntity<List<Chatroom>> getUserRooms(@RequestParam String username) {
-        logger.info("Hole Chatrooms für User '{}'", username);
+        logger.info("Hole Chatrooms für User '{}'", username); if (username == null || username.isBlank()) {
+            logger.warn("Username parameter missing");
+            throw new InvalidInputException("Username must be provided");
+        }
         List<Chatroom> rooms = chatManager.getAllChatsForUser(username);
         return ResponseEntity.ok(rooms);
     }

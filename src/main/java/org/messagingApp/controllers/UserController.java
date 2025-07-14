@@ -3,6 +3,8 @@ package org.messagingApp.controllers;
 import java.util.List;
 
 import org.messagingApp.UserManager;
+import org.messagingApp.exceptions.InvalidInputException;
+
 import org.messagingApp.repositories.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,7 +34,10 @@ public class UserController {
 
     @GetMapping("/search")
     public ResponseEntity<List<String>> searchUsers(@RequestParam("query") String query) {
-        logger.info("User-Suche gestartet mit Query: '{}'", query);
+        if (query == null || query.isBlank()) {
+            logger.warn("Search query is blank");
+            throw new InvalidInputException("Query parameter must not be blank");
+        }
         List<String> results = userManager.searchUsers(query);
         logger.info("User-Suche für Query '{}' ergab {} Treffer", query, results.size());
         return ResponseEntity.ok(results);
