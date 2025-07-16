@@ -17,13 +17,22 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
+/**
+ * Service managing user operations, including authentication and registration.
+ */
 @Service
 public class UserManager implements UserDetailsService {
 
     private static final Logger logger = LoggerFactory.getLogger(UserManager.class);
     private final PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
+
+    /**
+     * Constructs UserManager with required dependencies.
+     *
+     * @param passwordEncoder for hashing passwords
+     * @param userRepository repository for User persistence
+     */
     @Autowired
     public UserManager(PasswordEncoder passwordEncoder, UserRepository userRepository) {
         this.passwordEncoder = passwordEncoder;
@@ -31,16 +40,30 @@ public class UserManager implements UserDetailsService {
     }
 
 
-
-
+    /**
+     * Checks if a user exists by username.
+     *
+     * @param username login name to check
+     * @return true if user is present
+     */
 
     public boolean userExists(String username) {
         return userRepository.findByUsername(username).isPresent(); // oder was auch immer du nutzt
     }
+    /**
+     * Retrieves a User entity by username.
+     *
+     * @param username login name
+     * @return User or null if not found
+     */
     public User getUser(String username) {
         return userRepository.findByUsername(username).orElse(null);
     }
-
+    /**
+     * Returns all usernames in the system.
+     *
+     * @return list of usernames
+     */
     public List<String> printAllUsernames() {
         List<String> usernames = userRepository.findAll().stream()
                 .map(User::getUsername)
@@ -48,6 +71,12 @@ public class UserManager implements UserDetailsService {
         logger.info("Alle Benutzernamen abgerufen, Anzahl: {}", usernames.size());
         return usernames;}
 
+    /**
+     * Searches for usernames containing the given query.
+     *
+     * @param query substring to search for
+     * @return list of matching usernames
+     */
     public List<String> searchUsers(String query) {
         List<User> users= userRepository.findByUsernameContainingIgnoreCase(query);
         List<String> result = users.stream()
@@ -56,7 +85,13 @@ public class UserManager implements UserDetailsService {
         logger.info("Benutzersuche mit Query '{}', Treffer: {}", query, result.size());
         return result;
     }
-
+    /**
+     * Loads user details for Spring Security authentication.
+     *
+     * @param username login name
+     * @return UserDetails for authentication
+     * @throws UsernameNotFoundException if user not found
+     */
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         User user = userRepository
@@ -70,7 +105,14 @@ public class UserManager implements UserDetailsService {
                 .build();
     }
 
-
+    /**
+     * Registers a new user with validation and password hashing.
+     *
+     * @param username chosen login name
+     * @param email user email address
+     * @param rawPassword plain-text password
+     * @return true if registration succeeded, false otherwise
+     */
     public boolean registerUser(String username, String email, String rawPassword) {
         //validaiton
         if (username == null || username.trim().isEmpty()

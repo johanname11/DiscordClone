@@ -8,15 +8,9 @@ import org.messagingApp.ChatManager;
 import org.messagingApp.models.Chatroom;
 import org.messagingApp.models.Message;
 
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Map;
-
-import org.messagingApp.ChatManager;
 import org.messagingApp.exceptions.RoomNotFoundException;
 import org.messagingApp.exceptions.InvalidInputException;
-import org.messagingApp.models.Chatroom;
-import org.messagingApp.models.Message;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,9 +21,14 @@ import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * Exposes REST and WebSocket endpoints for chat operations,
+ * delegating core logic to ChatManager and handling errors.
+ */
 @RequestMapping("/api/chat") // this is the endpoint
 @RestController
-public class ChatController {
+public class ChatController { // core chat service
+
 
 
 
@@ -39,10 +38,13 @@ public class ChatController {
 
     private final SimpMessagingTemplate messagingTemplate;// spring boot objekt mit dem man nachrichten an den ChatController senden kann
 
-
+    /**
+     * Constructs ChatController with required dependencies.
+     *
+     * @param messagingTemplate for sending messages to clients
+     * @param chatManager core business logic for chats
+     */
     @Autowired
-    //chat manger übergeben __> chatanchrichtne an client pushen
-    //simpMessagignTemplate zum daten übertragen
     public ChatController(SimpMessagingTemplate messagingTemplate, ChatManager chatManager) {
         this.chatManager = chatManager;   // vom Spring Container geliefert
         this.messagingTemplate = messagingTemplate;
@@ -56,8 +58,12 @@ public class ChatController {
         logger.info("ChatController initialized");
     }
 
-    // Gibt Nachrichten für Raum mit id aus
-    //http anwort mit sattuscode und header
+    /**
+     * Retrieves messages for a given chatroom ID.
+     *
+     * @param id identifier of the chatroom
+     * @return 200 OK with list of messages, or throws if room not found
+     */
     @GetMapping("/{id}/messages")
     public ResponseEntity<?> getMessages(@PathVariable("id") String id) {
         logger.info("Anfrage: Nachrichten für Raum mit ID {}", id);
@@ -73,7 +79,12 @@ public class ChatController {
         }
     }
 
-    // Direktchat erstellen
+    /**
+     * Creates a direct chat with specified participants.
+     *
+     * @param participants list of usernames
+     * @return 201 Created with Chatroom, or throws on invalid input
+     */
     @PostMapping("/direct")
     public ResponseEntity<Chatroom> createDirectChat(@RequestBody List<String> participants) {
         logger.info("Erstelle Direktchat für Teilnehmer: {}", participants);
@@ -87,7 +98,12 @@ public class ChatController {
         return ResponseEntity.status(HttpStatus.CREATED).body(chatroom);
     }
 
-    // Alle Chats für User holen
+    /**
+     * Retrieves all chats for a specific user.
+     *
+     * @param username the user's name
+     * @return 200 OK with list of Chatrooms
+     */
     @GetMapping("/user-chats")
     public ResponseEntity<List<Chatroom>> getAllChatsForUser(@RequestParam String username) {
         logger.info("Hole alle Chats für User '{}'", username);
@@ -99,9 +115,12 @@ public class ChatController {
 
         return ResponseEntity.ok(chats);
     }
-
-    // Gruppenchat erstellen
-
+    /**
+     * Creates a new group chat.
+     *
+     * @param payload must include roomName and username
+     * @return 200 OK with room ID string
+     */
     @PostMapping("/create")
     public ResponseEntity<String> createRoom(@RequestBody Map<String, String> payload) {
         String roomName = payload.get("roomName");
@@ -121,7 +140,12 @@ public class ChatController {
         return ResponseEntity.ok("room" + room.getId() + "created");
 
     }
-
+    /**
+     * Handles incoming WebSocket messages for a specific room.
+     *
+     * @param roomName target chatroom name
+     * @param message payload to broadcast
+     */
     @MessageMapping("/chat/{roomName}")
     public void handleMessage(@DestinationVariable String roomName, Message message) {
         logger.info("Empfange Nachricht für Raum '{}': {}: {}", roomName, message.getSender(), message.getContent());
@@ -140,7 +164,12 @@ public class ChatController {
             logger.info("Nachricht an Raum '{}' gesendet", roomName);
         }
     }
-
+    /**
+     * Sends a direct WebSocket message to a specific user queue.
+     *
+     * @param recipientUsername target user
+     * @param message payload to send
+     */
     @MessageMapping("/direct/{recipientUsername}")
     public void handleDirectMessage(@DestinationVariable String recipientUsername, Message message) {
         logger.info("Direktnachricht an '{}': {}: {}", recipientUsername, message.getSender(), message.getContent());
@@ -154,7 +183,9 @@ public class ChatController {
         // Nachricht nur an den Empfänger schicken
         messagingTemplate.convertAndSendToUser(recipientUsername, "/queue/messages", message);
     }
-    // Für Suche
+    /**
+     * Alias for getAllChatsForUser, used for searching user rooms.
+     */
     @GetMapping("/user/chatrooms")
     public ResponseEntity<List<Chatroom>> getUserRooms(@RequestParam String username) {
         logger.info("Hole Chatrooms für User '{}'", username); if (username == null || username.isBlank()) {

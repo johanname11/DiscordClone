@@ -15,13 +15,20 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+/**
+ * Handles displaying the registration page and processing form submissions.
+ */
 @Controller
 public class RegisterController {
 
     private final UserManager userManager;
     private static final Logger logger = LoggerFactory.getLogger(RegisterController.class);
 
-
+    /**
+     * Constructs RegisterController with user management dependency.
+     *
+     * @param userManager business logic for user operations
+     */
 
     @Autowired
     public RegisterController( UserManager userManager) {
@@ -29,14 +36,27 @@ public class RegisterController {
         logger.info("RegisterController initialisiert.");
     }
 
-
+    /**
+     * Displays the registration page view.
+     *
+     * @return HTTP 200 with view name "register"
+     */
     @GetMapping("/register")
     public ResponseEntity<String> showRegisterPage() {
         logger.info("Registerseite aufgerufen");
         return ResponseEntity.ok("register"); // Spring erwartet register.html im templates Ordner
     }
 
-
+    /**
+     * Processes the registration form submission.
+     *
+     * @param username chosen login name
+     * @param email user email address
+     * @param password user password
+     * @return HTTP 201 Created with redirect header on success,
+     *         or HTTP 409 Conflict if user exists
+     * @throws InvalidInputException if any parameter is blank
+     */
     @PostMapping("/register")
     public ResponseEntity<Void> registerUser(@RequestParam String username,
                                              @RequestParam String email,

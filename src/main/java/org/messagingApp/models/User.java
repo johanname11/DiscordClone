@@ -10,7 +10,9 @@ import org.springframework.security.core.userdetails.UserDetails;
 import java.util.Collection;
 import java.util.Collections;
 
-
+/**
+ * Application user entity for persistence and security.
+ */
 @Document(collection = "users")
 
 public class User implements UserDetails {
@@ -23,7 +25,11 @@ public class User implements UserDetails {
     private String email;
     private String password;
     public User() {}
-
+    /**
+     * @param username login name
+     * @param email user email
+     * @param password hashed password
+     */
     public User(String username, String email, String password) {
         this.username = username;
         this.email = email;
@@ -31,56 +37,24 @@ public class User implements UserDetails {
         logger.info("Neuer User erstellt: username='{}', email='{}'", username, email);
     }
     //interface hinzufügen
+    /** @return id */ public String getId() { return id; }
+    /** @param id set id */ public void setId(String id) { this.id = id; }
 
-    // Getter/Setter für id:
-    public String getId() {
-        return id;
-    }
+    @Override public String getUsername() { return username; }
+    public void setUsername(String username) { this.username = username; }
 
-    public void setId(String id) {
-        this.id = id;
-    }
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
 
+    @Override public String getPassword() { return password; }
+    public void setPassword(String password) { this.password = password; }
 
-    public void setUsername(String username) {
-        logger.debug("Username geändert von '{}' zu '{}'", this.username, username);
-        this.username = username;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        logger.debug("Email geändert von '{}' zu '{}'", this.email, email);
-        this.email = email;
-    }
-
-
-    public void setPassword(String password) {
-        logger.debug("Passwort geändert für User '{}'", username);
-        this.password = password;
-    }
-
-    @Override
-    public Collection<? extends GrantedAuthority> getAuthorities() {
-        return Collections.emptyList(); // oder Rollen hinzufügen
-    }
-
-    @Override
-    public String getPassword() {
-        return password;
-    }
-
-    @Override
-    public String getUsername() {
-        return username;
-    }
-
-    // Alle anderen Methoden auf true/default setzen
+    @Override public Collection<? extends GrantedAuthority> getAuthorities() { return Collections.emptyList(); }
     @Override public boolean isAccountNonExpired() { return true; }
     @Override public boolean isAccountNonLocked() { return true; }
     @Override public boolean isCredentialsNonExpired() { return true; }
     @Override public boolean isEnabled() { return true; }
+
+
 
 }

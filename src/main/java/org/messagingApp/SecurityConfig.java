@@ -9,10 +9,20 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-
+/**
+ * Security configuration defining HTTP security, form login, and password encoding.
+ */
 @Configuration
 public class SecurityConfig {
 
+    /**
+     * Configures security filter chain, disabling CSRF and setting URL permissions.
+     *
+     * @param http security builder
+     * @param userDetailsService service to load user details
+     * @return configured SecurityFilterChain
+     * @throws Exception on configuration errors
+     */
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
@@ -47,14 +57,22 @@ public class SecurityConfig {
         return http.build();
     }
 
+    /**
+     * Provides BCrypt-based password encoder.
+     *
+     * @return PasswordEncoder instance
+     */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
     /**
-     * Liefert den standardmäßigen AuthenticationManager,
-     * der das oben konfigurierte UserDetailsService + PasswordEncoder nutzt.
+     * Exposes the default AuthenticationManager using provided configuration.
+     *
+     * @param authConfig authentication configuration
+     * @return AuthenticationManager instance
+     * @throws Exception on error
      */
     @Bean
     public AuthenticationManager authenticationManager(

@@ -14,7 +14,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
+/**
+ * Exposes endpoints for searching and retrieving users.
+ */
 @RestController
 @RequestMapping("/api/users")
 public class UserController {
@@ -23,7 +25,11 @@ public class UserController {
 
     private final UserManager userManager;
 
-    // Spring injiziert UserManager direkt (kein UserRepository, kein getInstance)
+    /**
+     * Injects UserManager for business logic.
+     *
+     * @param userManager service for user operations
+     */
     @Autowired
     public UserController(UserManager userManager) {
         this.userManager = userManager;
@@ -31,7 +37,13 @@ public class UserController {
     }
 
 
-
+    /**
+     * Searches users by query substring.
+     *
+     * @param query search term
+     * @return list of matching usernames
+     * @throws InvalidInputException if query is blank
+     */
     @GetMapping("/search")
     public ResponseEntity<List<String>> searchUsers(@RequestParam("query") String query) {
         if (query == null || query.isBlank()) {
@@ -43,11 +55,16 @@ public class UserController {
         return ResponseEntity.ok(results);
     }
 
+    /**
+     * Retrieves all usernames.
+     *
+     * @return list of all usernames
+     */
     @GetMapping("/all")
     public ResponseEntity<List<String>> getAllUsers() {
-        logger.info("Abruf aller Usernamen");
+        logger.info("all usernames requested, returning all usernames in database, separated by comma");
         List<String> allUsers = userManager.printAllUsernames();
-        logger.info("Insgesamt {} User gefunden", (allUsers == null ? "null" : allUsers.size()));
+        logger.info(" {} User found", (allUsers == null ? "null" : allUsers.size()));
         return ResponseEntity.ok(allUsers);
     }
 }
