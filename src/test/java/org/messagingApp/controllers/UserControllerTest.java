@@ -4,14 +4,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.messagingApp.UserManager;
 import org.messagingApp.controllers.UserController;
-import org.messagingApp.repositories.UserRepository;
+import org.messagingApp.exceptions.InvalidInputException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 
-import static org.mockito.Mockito.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 public class UserControllerTest {
 
@@ -21,15 +21,19 @@ public class UserControllerTest {
     @BeforeEach
     void setUp() {
         mockUserManager = mock(UserManager.class);
-        controller = new UserController(mockUserManager); // ACHTUNG: dafür brauchen wir einen passenden Konstruktor!
+        controller = new UserController(mockUserManager);
     }
 
     @Test
     void testSearchUsers_foundUsers() {
-        when(mockUserManager.searchUsers("a")).thenReturn(Arrays.asList("alice", "adam"));
+        when(mockUserManager.searchUsers("a"))
+                .thenReturn(List.of("alice", "adam"));
 
-        List<String> result = controller.searchUsers("a");
+        ResponseEntity<List<String>> response = controller.searchUsers("a");
 
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        List<String> result = response.getBody();
+        assertNotNull(result);
         assertEquals(2, result.size());
         assertTrue(result.contains("alice"));
         assertTrue(result.contains("adam"));
@@ -38,31 +42,46 @@ public class UserControllerTest {
 
     @Test
     void testSearchUsers_noMatch() {
-        when(mockUserManager.searchUsers("zzz")).thenReturn(Collections.emptyList());
+        when(mockUserManager.searchUsers("zzz"))
+                .thenReturn(List.of());
 
-        List<String> result = controller.searchUsers("zzz");
+        ResponseEntity<List<String>> response = controller.searchUsers("zzz");
 
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        List<String> result = response.getBody();
+        assertNotNull(result);
         assertTrue(result.isEmpty());
         verify(mockUserManager).searchUsers("zzz");
     }
 
     @Test
-    void testSearchUsers_nullQuery_returnsEmptyList() {
-        when(mockUserManager.searchUsers(null)).thenReturn(Collections.emptyList());
+    void testSearchUsers_nullQuery_throwsInvalidInput() {
+        assertThrows(
+                InvalidInputException.class,
+                () -> controller.searchUsers(null)
+        );
+        verify(mockUserManager, never()).searchUsers(any());
+    }
 
-        List<String> result = controller.searchUsers(null);
-
-        assertNotNull(result);
-        assertTrue(result.isEmpty());
-        verify(mockUserManager).searchUsers(null);
+    @Test
+    void testSearchUsers_blankQuery_throwsInvalidInput() {
+        assertThrows(
+                InvalidInputException.class,
+                () -> controller.searchUsers("   ")
+        );
+        verify(mockUserManager, never()).searchUsers(any());
     }
 
     @Test
     void testGetAllUsers_returnsUsers() {
-        when(mockUserManager.printAllUsernames()).thenReturn(Arrays.asList("alice", "bob"));
+        when(mockUserManager.printAllUsernames())
+                .thenReturn(List.of("alice", "bob"));
 
-        List<String> result = controller.getAllUsers();
+        ResponseEntity<List<String>> response = controller.getAllUsers();
 
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        List<String> result = response.getBody();
+        assertNotNull(result);
         assertEquals(2, result.size());
         assertTrue(result.contains("alice"));
         assertTrue(result.contains("bob"));
@@ -71,21 +90,27 @@ public class UserControllerTest {
 
     @Test
     void testGetAllUsers_returnsEmptyList() {
-        when(mockUserManager.printAllUsernames()).thenReturn(Collections.emptyList());
+        when(mockUserManager.printAllUsernames())
+                .thenReturn(List.of());
 
-        List<String> result = controller.getAllUsers();
+        ResponseEntity<List<String>> response = controller.getAllUsers();
 
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        List<String> result = response.getBody();
+        assertNotNull(result);
         assertTrue(result.isEmpty());
         verify(mockUserManager).printAllUsernames();
     }
 
     @Test
-    void testGetAllUsers_returnsNullListHandledGracefully() {
-        when(mockUserManager.printAllUsernames()).thenReturn(null);
+    void testGetAllUsers_returnsNull() {
+        when(mockUserManager.printAllUsernames())
+                .thenReturn(null);
 
-        List<String> result = controller.getAllUsers();
+        ResponseEntity<List<String>> response = controller.getAllUsers();
 
-        assertNull(result); // Oder: assertTrue(result.isEmpty());
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNull(response.getBody());
         verify(mockUserManager).printAllUsernames();
     }
 }

@@ -1,12 +1,10 @@
-package org.messagingApp.controllers;
+package org.messagingApp.models;
 
 import static org.junit.jupiter.api.Assertions.*;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.messagingApp.models.Chatroom;
-import org.messagingApp.models.Message;
 
-import java.util.Arrays;
 import java.util.List;
 
 public class ChatroomTest {
@@ -17,13 +15,17 @@ public class ChatroomTest {
 
     @BeforeEach
     void setUp() {
-        chatroom = new Chatroom("1", "TestRoom", Arrays.asList("alice", "bob"));  // ID als String
+        // ID is now a String
+        chatroom = new Chatroom("1", "TestRoom", List.of("alice", "bob"));
         message1 = new Message("alice", "Hello");
         message2 = new Message("bob", "Hi there");
     }
 
     @Test
     void testAddAndRemoveMessage() {
+        // initial state
+        assertTrue(chatroom.getMessages().isEmpty(), "Should start with no messages");
+
         chatroom.addMessage(message1);
         chatroom.addMessage(message2);
 
@@ -49,9 +51,8 @@ public class ChatroomTest {
     @Test
     void testAddUser_existingUser() {
         int before = chatroom.getUsers().size();
-        chatroom.addUser("alice");  // alice ist schon drin
-        int after = chatroom.getUsers().size();
-        assertEquals(before, after); // keine Verdopplung
+        chatroom.addUser("alice");  // already present
+        assertEquals(before, chatroom.getUsers().size(), "Should not add duplicate");
     }
 
     @Test
@@ -66,30 +67,25 @@ public class ChatroomTest {
     void testRemoveUser_nonExistingUser() {
         int before = chatroom.getUsers().size();
         chatroom.removeUser("nonexistent");
-        int after = chatroom.getUsers().size();
-        assertEquals(before, after); // keine Veränderung
+        assertEquals(before, chatroom.getUsers().size(), "No change when user not present");
     }
 
     @Test
     void testIsGroup() {
-        // Aktuell 2 Nutzer → false
-        assertFalse(chatroom.isGroup());
-
+        assertFalse(chatroom.isGroup(), "2 users → not a group");
         chatroom.addUser("charlie");
-        // Jetzt 3 Nutzer → true
-        assertTrue(chatroom.isGroup());
+        assertTrue(chatroom.isGroup(), "3 users → is a group");
     }
 
     @Test
     void testGetters() {
-        assertEquals("1", chatroom.getId());  // String statt Long
+        assertEquals("1", chatroom.getId());
         assertEquals("TestRoom", chatroom.getChatroomName());
 
         List<String> users = chatroom.getUsers();
         assertEquals(2, users.size());
-        assertTrue(users.containsAll(Arrays.asList("alice", "bob")));
+        assertTrue(users.containsAll(List.of("alice", "bob")));
 
-        List<Message> messages = chatroom.getMessages();
-        assertTrue(messages.isEmpty());
+        assertTrue(chatroom.getMessages().isEmpty(), "No messages initially");
     }
 }

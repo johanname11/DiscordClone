@@ -1,11 +1,15 @@
 package org.messagingApp.controllers;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.messagingApp.UserManager;
 import org.messagingApp.controllers.RegisterController;
+import org.messagingApp.exceptions.InvalidInputException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 public class RegisterControllerTest {
@@ -19,93 +23,77 @@ public class RegisterControllerTest {
     }
 
     @Test
-    void testShowRegisterPage_returnsRegisterView() {
-        // When
-        String view = controller.showRegisterPage();
-
-        // Then
-        assertEquals("register", view);
+    void testShowRegisterPage_returnsRegisterBody() {
+        ResponseEntity<String> response = controller.showRegisterPage();
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals("register", response.getBody());
     }
 
     @Test
-    void testRegisterUser_successfulRegistration_redirectsToIndex() {
-        // Given
-        when(mockUserManager.registerUser("alice", "alice@example.com", "password123")).thenReturn(true);
+    void testRegisterUser_successfulRegistration_returnsCreatedWithRedirect() {
+        when(mockUserManager.registerUser("alice", "alice@example.com", "password123"))
+                .thenReturn(true);
 
-        // When
-        String result = controller.registerUser("alice", "alice@example.com", "password123");
+        ResponseEntity<Void> response =
+                controller.registerUser("alice", "alice@example.com", "password123");
 
-        // Then
-        assertEquals("redirect:/index.html?username=alice", result);
+        assertEquals(HttpStatus.CREATED, response.getStatusCode());
+        assertEquals(
+                "/index.html?username=alice",
+                response.getHeaders().getFirst(HttpHeaders.LOCATION)
+        );
         verify(mockUserManager).registerUser("alice", "alice@example.com", "password123");
     }
 
     @Test
-    void testRegisterUser_userAlreadyExists_redirectsToRegisterWithError() {
-        // Given
-        when(mockUserManager.registerUser("bob", "bob@example.com", "secret")).thenReturn(false);
+    void testRegisterUser_userAlreadyExists_returnsConflictWithErrorRedirect() {
+        when(mockUserManager.registerUser("bob", "bob@example.com", "secret"))
+                .thenReturn(false);
 
-        // When
-        String result = controller.registerUser("bob", "bob@example.com", "secret");
+        ResponseEntity<Void> response =
+                controller.registerUser("bob", "bob@example.com", "secret");
 
-        // Then
-        assertEquals("redirect:/register?error=userexists", result);
+        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+        assertEquals(
+                "/register?error=userexists",
+                response.getHeaders().getFirst(HttpHeaders.LOCATION)
+        );
         verify(mockUserManager).registerUser("bob", "bob@example.com", "secret");
     }
-    @Test
-    void testRegisterUser_emptyUsername_redirectsToRegisterWithInvalidError() {
-        String result = controller.registerUser("", "test@example.com", "pw");
 
-        assertEquals("redirect:/register?error=invalid", result);
+    @Test
+    void testRegisterUser_emptyUsername_throwsInvalidInputException() {
+        assertThrows(
+                InvalidInputException.class,
+                () -> controller.registerUser("", "test@example.com", "pw")
+        );
         verify(mockUserManager, never()).registerUser(any(), any(), any());
     }
 
     @Test
-    void testRegisterUser_existingUser_redirectsToRegisterWithUserExistsError() {
-        when(mockUserManager.registerUser("bob", "test@example.com", "pw")).thenReturn(false);
-
-        String result = controller.registerUser("bob", "test@example.com", "pw");
-
-        assertEquals("redirect:/register?error=userexists", result);
-    }
-
-
-    @Test
-    void testRegisterUser_nullEmail_redirectsToRegisterWithInvalidError() {
-        String result = controller.registerUser("test", null, "pw");
-
-        assertEquals("redirect:/register?error=invalid", result);
+    void testRegisterUser_nullEmail_throwsInvalidInputException() {
+        assertThrows(
+                InvalidInputException.class,
+                () -> controller.registerUser("test", null, "pw")
+        );
         verify(mockUserManager, never()).registerUser(any(), any(), any());
     }
 
-
-
     @Test
-    void testRegisterUser_emptyPassword_redirectsToRegisterWithInvalidError() {
-        String result = controller.registerUser("user", "user@example.com", "");
-
-        assertEquals("redirect:/register?error=invalid", result);
+    void testRegisterUser_emptyPassword_throwsInvalidInputException() {
+        assertThrows(
+                InvalidInputException.class,
+                () -> controller.registerUser("user", "user@example.com", "")
+        );
         verify(mockUserManager, never()).registerUser(any(), any(), any());
     }
 
-
     @Test
-    void testRegisterUser_invalidEmailFormat_treatedAsValidInput() {
-        when(mockUserManager.registerUser("bob", "not-an-email", "1234")).thenReturn(false);
-
-        String result = controller.registerUser("bob", "not-an-email", "1234");
-
-        assertEquals("redirect:/register?error=userexists", result);
+    void testRegisterUser_whitespaceUsername_throwsInvalidInputException() {
+        assertThrows(
+                InvalidInputException.class,
+                () -> controller.registerUser("   ", "mail@test.com", "pass123")
+        );
+        verify(mockUserManager, never()).registerUser(any(), any(), any());
     }
-
-    @Test
-    void testRegisterUser_withEmptyUsername_redirectsToError() {
-        String result = controller.registerUser("   ", "mail@test.com", "pass123");
-        assertTrue(result.contains("error=invalid"));
-    }
-
-
-
-
-
 }

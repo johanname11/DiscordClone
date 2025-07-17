@@ -6,7 +6,6 @@ import org.messagingApp.ChatManager;
 import org.messagingApp.UserManager;
 import org.messagingApp.models.Chatroom;
 import org.messagingApp.repositories.ChatroomRepository;
-import org.messagingApp.repositories.UserRepository;
 
 import java.util.List;
 import java.util.Optional;
@@ -24,10 +23,13 @@ public class ChatManagerTest {
     @BeforeEach
     void setup() {
         chatroomRepository = mock(ChatroomRepository.class);
-        userManager = mock(UserManager.class); // Auch wenn aktuell nicht verwendet
+        userManager = mock(UserManager.class);
 
-        // Damit kein Test-Chatroom erstellt wird:
+        // Prevent test-room creation in constructor
         when(chatroomRepository.count()).thenReturn(1L);
+
+        // Allow all users to “exist” for direct-chat tests
+        when(userManager.userExists(anyString())).thenReturn(true);
 
         chatManager = new ChatManager(chatroomRepository, userManager);
     }
@@ -35,13 +37,14 @@ public class ChatManagerTest {
     @Test
     void testCreateDirectChat_returnsExistingChat_ifPresent() {
         List<String> participants = List.of("alice", "bob");
-
         Chatroom existing = new Chatroom("1", "DM-alice-bob", participants);
+
         when(chatroomRepository.findAll()).thenReturn(List.of(existing));
 
         Chatroom result = chatManager.createDirectChat(participants);
 
-        assertEquals(existing.getChatroomName(), result.getChatroomName());
+        assertEquals("DM-alice-bob", result.getChatroomName());
+        // Should not save since it already exists
         verify(chatroomRepository, never()).save(any());
     }
 
@@ -55,20 +58,20 @@ public class ChatManagerTest {
         assertNotNull(result);
         assertTrue(result.getChatroomName().startsWith("DM-"));
         assertEquals(participants, result.getUsers());
+        // Should persist the new room
         verify(chatroomRepository, times(1)).save(any(Chatroom.class));
     }
 
     @Test
-    void testCreateRoom_createsGroupChatAndReturnsId() {
+    void testCreateGroupChat_generatesChatWithCorrectNameAndUsers() {
         List<String> users = List.of("alice", "bob");
 
-        Chatroom savedChat = new Chatroom("42", "group1", users);
-        when(chatroomRepository.save(any())).thenReturn(savedChat);
+        Chatroom result = chatManager.createGroupChat("group1", users);
 
-        Chatroom resultChatroom = chatManager.createRoom("group1", users);
-
-        assertNotNull(resultChatroom);
-        assertEquals("42", resultChatroom.getId());
+        assertNotNull(result.getId(), "Generated ID should not be null");
+        assertFalse(result.getId().isBlank(), "Generated ID should not be blank");
+        assertEquals("group1", result.getChatroomName());
+        assertEquals(users, result.getUsers());
         verify(chatroomRepository).save(any(Chatroom.class));
     }
 

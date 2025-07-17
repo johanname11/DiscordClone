@@ -2,21 +2,23 @@ package org.messagingApp.controllers;
 
 import java.util.List;
 import java.util.Map;
+import org.springframework.http.HttpStatus;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.messagingApp.ChatManager;
 import org.messagingApp.controllers.ChatController;
+import org.messagingApp.exceptions.InvalidInputException;
+import org.messagingApp.exceptions.RoomNotFoundException;
 import org.messagingApp.models.Chatroom;
 import org.messagingApp.models.Message;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 
@@ -33,12 +35,13 @@ public class ChatControllerTest {
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        controller = new ChatController(chatManager, messagingTemplate);
+        // Note the correct ordering of parameters
+        controller = new ChatController(messagingTemplate, chatManager);
     }
 
     @Test
     void testGetMessages_validRoomId_returnsMessages() {
-        Chatroom room = new Chatroom("1", "room1", List.of("alice"));  // ID jetzt String
+        Chatroom room = new Chatroom("1", "room1", List.of("alice"));
         Message message = new Message("user1", "Hallo");
         room.addMessage(message);
 
@@ -46,29 +49,30 @@ public class ChatControllerTest {
 
         ResponseEntity<?> response = controller.getMessages("1");
 
-        assertEquals(200, response.getStatusCodeValue());
-        List<?> messages = (List<?>) response.getBody();
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        List<Message> messages = (List<Message>) response.getBody();
+        assertNotNull(messages);
         assertTrue(messages.contains(message));
     }
 
     @Test
-    void testGetMessages_invalidRoomId_returnsBadRequest() {
+    void testGetMessages_invalidRoomId_throwsNotFound() {
         when(chatManager.getRoomById("999")).thenReturn(null);
 
-        ResponseEntity<?> response = controller.getMessages("999");
-
-        assertEquals(400, response.getStatusCodeValue());
-        assertTrue(((Map<?, ?>) response.getBody()).get("error").toString().contains("Room not found"));
+        assertThrows(RoomNotFoundException.class, () -> controller.getMessages("999"));
     }
 
     @Test
     void testCreateDirectChat_createsChatroom() {
         List<String> users = List.of("userA", "userB");
-        Chatroom mockRoom = new Chatroom("2", "DM-userA-userB", users);  // ID String
+        Chatroom mockRoom = new Chatroom("2", "DM-userA-userB", users);
         when(chatManager.createDirectChat(users)).thenReturn(mockRoom);
 
-        Chatroom result = controller.createDirectChat(users);
+        ResponseEntity<Chatroom> response = controller.createDirectChat(users);
 
+        assertEquals(HttpStatus.CREATED, response.getStatusCode());
+        Chatroom result = response.getBody();
+        assertNotNull(result);
         assertEquals("DM-userA-userB", result.getChatroomName());
     }
 
@@ -78,35 +82,19 @@ public class ChatControllerTest {
         Chatroom room2 = new Chatroom("2", "room2", List.of("alice", "bob"));
         when(chatManager.getAllChatsForUser("alice")).thenReturn(List.of(room1, room2));
 
-        List<Chatroom> result = controller.getAllChatsForUser("alice");
+        ResponseEntity<List<Chatroom>> response = controller.getAllChatsForUser("alice");
 
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        List<Chatroom> result = response.getBody();
+        assertNotNull(result);
         assertEquals(2, result.size());
     }
 
-    /*
     @Test
-    void testCreateRoom_validData_returnsOk() {
-        Map<String, String> payload = Map.of("roomName", "Team", "username", "bob");
-        Chatroom mockRoom = new Chatroom("42", "Team", List.of("bob")); // ID String
-
-        when(chatManager.createRoom("Team", List.of("bob"))).thenReturn(mockRoom);
-
-        ResponseEntity<String> response = controller.createRoom(payload);
-
-        assertEquals(200, response.getStatusCodeValue());
-        assertNotNull(response.getBody());
-        assertEquals("42", response.getBody().getId());
-        assertEquals("Team", response.getBody().getChatroomName());
-        assertTrue(response.getBody().getUsers().contains("bob"));
-    }
-    */
-
-    @Test
-    void testCreateRoom_missingData_returnsBadRequest() {
-        ResponseEntity<String> response = controller.createRoom(Map.of("roomName", "Test")); // username fehlt
-
-        assertEquals(400, response.getStatusCodeValue());
-        assertTrue(response.getBody().contains("Missing roomName or username"));
+    void testCreateRoom_missingData_throwsInvalidInput() {
+        // payload missing "username"
+        Map<String,String> bad = Map.of("roomName","Test");
+        assertThrows(InvalidInputException.class, () -> controller.createRoom(bad));
     }
 
     @Test
@@ -116,22 +104,20 @@ public class ChatControllerTest {
         when(chatManager.getRoomByName(roomName)).thenReturn(room);
 
         Message message = new Message("a", "Hallo");
-
         controller.handleMessage(roomName, message);
 
+        // message added and sent to topic
         assertEquals(1, room.getMessages().size());
         verify(messagingTemplate).convertAndSend("/topic/" + roomName, message);
     }
 
     @Test
-    void testHandleMessage_roomNotFound_logsWarning() {
+    void testHandleMessage_roomNotFound_throws() {
         when(chatManager.getRoomByName("unknown")).thenReturn(null);
         Message msg = new Message("b", "Hallo");
 
-        controller.handleMessage("unknown", msg);
-
-        // keine Nachricht sollte gesendet werden
-        // verify(messagingTemplate, never()).convertAndSend(anyString(), any());
+        assertThrows(RoomNotFoundException.class,
+                () -> controller.handleMessage("unknown", msg));
     }
 
     @Test
@@ -140,7 +126,8 @@ public class ChatControllerTest {
 
         controller.handleDirectMessage("alice", msg);
 
-        verify(messagingTemplate).convertAndSendToUser(eq("alice"), eq("/queue/messages"), eq(msg));
+        verify(messagingTemplate)
+                .convertAndSendToUser(eq("alice"), eq("/queue/messages"), eq(msg));
     }
 
     @Test
@@ -148,10 +135,12 @@ public class ChatControllerTest {
         Chatroom room = new Chatroom("6", "group", List.of("x"));
         when(chatManager.getAllChatsForUser("x")).thenReturn(List.of(room));
 
-        List<Chatroom> result = controller.getUserRooms("x");
+        ResponseEntity<List<Chatroom>> response = controller.getUserRooms("x");
 
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        List<Chatroom> result = response.getBody();
+        assertNotNull(result);
         assertEquals(1, result.size());
         assertEquals("group", result.get(0).getChatroomName());
     }
-
 }

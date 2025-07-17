@@ -9,7 +9,7 @@ import org.messagingApp.models.Message;
 import org.messagingApp.models.User;
 import org.messagingApp.repositories.ChatroomRepository;
 import org.messagingApp.repositories.UserRepository;
-import org.mockito.Mockito;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -18,6 +18,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 public class MessagingIntegrationTest {
@@ -27,6 +29,7 @@ public class MessagingIntegrationTest {
 
     private UserRepository userRepositoryMock;
     private ChatroomRepository chatroomRepositoryMock;
+    private PasswordEncoder passwordEncoderMock;
 
     private List<Chatroom> savedChatrooms;
 
@@ -36,109 +39,121 @@ public class MessagingIntegrationTest {
 
     @BeforeEach
     void setup() {
-        userRepositoryMock = Mockito.mock(UserRepository.class);
-        chatroomRepositoryMock = Mockito.mock(ChatroomRepository.class);
+        userRepositoryMock       = mock(UserRepository.class);
+        chatroomRepositoryMock   = mock(ChatroomRepository.class);
+        passwordEncoderMock      = mock(PasswordEncoder.class);
 
-        // Für Chatroom-Speicherung Simulation
+        // Make encode(...) just return the raw password
+        when(passwordEncoderMock.encode(anyString()))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        // Prevent the "testRoom" creation in ChatManager ctor
+        when(chatroomRepositoryMock.count()).thenReturn(1L);
+
+        // Backing list for saved rooms
         savedChatrooms = new ArrayList<>();
-        when(chatroomRepositoryMock.findAll()).thenReturn(savedChatrooms);
-        when(chatroomRepositoryMock.count()).thenReturn(1L); // Verhindert "testRoom" beim Konstruktor
-
-        doAnswer(invocation -> {
-            Chatroom saved = invocation.getArgument(0);
-            savedChatrooms.add(saved);
-            return saved;
+        when(chatroomRepositoryMock.findAll())
+                .thenAnswer(inv -> new ArrayList<>(savedChatrooms));
+        doAnswer(inv -> {
+            Chatroom room = inv.getArgument(0);
+            savedChatrooms.add(room);
+            return room;
         }).when(chatroomRepositoryMock).save(any(Chatroom.class));
 
-        userManager = new UserManager(userRepositoryMock);
+        // Real managers with mocks wired in
+        userManager = new UserManager(passwordEncoderMock, userRepositoryMock);
         chatManager = new ChatManager(chatroomRepositoryMock, userManager);
     }
 
     @Test
     void testFullFlow_UserRegistrationAndChatroomCreation() {
         String aliceName = uniqueUsername("alice");
-        String bobName = uniqueUsername("bob");
+        String bobName   = uniqueUsername("bob");
 
-        User alice = new User(aliceName, "alice@example.com", "pw1");
-        User bob = new User(bobName, "bob@example.com", "pw2");
+        // Before registering, no user exists
+        when(userRepositoryMock.findByUsername(aliceName))
+                .thenReturn(Optional.empty());
+        when(userRepositoryMock.findByUsername(bobName))
+                .thenReturn(Optional.empty());
 
-        // Registrierung vorbereiten
-        when(userRepositoryMock.findByUsername(aliceName)).thenReturn(Optional.empty());
-        when(userRepositoryMock.findByUsername(bobName)).thenReturn(Optional.empty());
+        // Saving returns the same user
+        when(userRepositoryMock.save(any(User.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
 
-        when(userRepositoryMock.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        // Register two users
+        assertTrue(userManager.registerUser(aliceName, "a@ex.com", "pw1"));
+        assertTrue(userManager.registerUser(bobName,   "b@ex.com", "pw2"));
 
-        // Registrierung
-        assertTrue(userManager.registerUser(aliceName, "alice@example.com", "pw1"));
-        assertTrue(userManager.registerUser(bobName, "bob@example.com", "pw2"));
+        // After registration, stub them as present
+        User alice = new User(aliceName, "a@ex.com", "pw1");
+        User bob   = new User(bobName,   "b@ex.com", "pw2");
+        when(userRepositoryMock.findByUsername(aliceName))
+                .thenReturn(Optional.of(alice));
+        when(userRepositoryMock.findByUsername(bobName))
+                .thenReturn(Optional.of(bob));
 
-        // Nach Registrierung: findByUsername aktualisieren
-        when(userRepositoryMock.findByUsername(aliceName)).thenReturn(Optional.of(alice));
-        when(userRepositoryMock.findByUsername(bobName)).thenReturn(Optional.of(bob));
-
+        // Confirm getUser()
         assertNotNull(userManager.getUser(aliceName));
         assertNotNull(userManager.getUser(bobName));
 
-        // Chat erstellen
+        // Create or fetch direct chat
         Chatroom room = chatManager.createDirectChat(List.of(aliceName, bobName));
-
         assertNotNull(room);
         assertTrue(room.getUsers().containsAll(List.of(aliceName, bobName)));
         assertTrue(room.getChatroomName().contains(aliceName));
         assertTrue(room.getChatroomName().contains(bobName));
 
-        // Sicherstellen, dass gespeichert wurde
+        // Exactly one save -> chatroom creation
         verify(chatroomRepositoryMock, times(1)).save(any(Chatroom.class));
     }
 
     @Test
     void testUserRegistrationChatCreationAndMessageSending() {
         String aliceName = uniqueUsername("alice");
-        String bobName = uniqueUsername("bob");
+        String bobName   = uniqueUsername("bob");
 
-        User alice = new User(aliceName, "alice@example.com", "pw1");
-        User bob = new User(bobName, "bob@example.com", "pw2");
+        // Same stubs for registration
+        when(userRepositoryMock.findByUsername(aliceName))
+                .thenReturn(Optional.empty());
+        when(userRepositoryMock.findByUsername(bobName))
+                .thenReturn(Optional.empty());
+        when(userRepositoryMock.save(any(User.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
 
-        // Registrierung vorbereiten
-        when(userRepositoryMock.findByUsername(aliceName)).thenReturn(Optional.empty());
-        when(userRepositoryMock.findByUsername(bobName)).thenReturn(Optional.empty());
+        // Register
+        assertTrue(userManager.registerUser(aliceName, "a@ex.com", "pw1"));
+        assertTrue(userManager.registerUser(bobName,   "b@ex.com", "pw2"));
 
-        when(userRepositoryMock.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        // Stub present after register
+        User alice = new User(aliceName, "a@ex.com", "pw1");
+        User bob   = new User(bobName,   "b@ex.com", "pw2");
+        when(userRepositoryMock.findByUsername(aliceName))
+                .thenReturn(Optional.of(alice));
+        when(userRepositoryMock.findByUsername(bobName))
+                .thenReturn(Optional.of(bob));
 
-        // Registrierung
-        assertTrue(userManager.registerUser(aliceName, "alice@example.com", "pw1"));
-        assertTrue(userManager.registerUser(bobName, "bob@example.com", "pw2"));
-
-        // Nach Registrierung: findByUsername aktualisieren
-        when(userRepositoryMock.findByUsername(aliceName)).thenReturn(Optional.of(alice));
-        when(userRepositoryMock.findByUsername(bobName)).thenReturn(Optional.of(bob));
-
-        assertNotNull(userManager.getUser(aliceName));
-        assertNotNull(userManager.getUser(bobName));
-
-        // Chatroom erstellen
+        // Create chatroom
         Chatroom room = chatManager.createDirectChat(List.of(aliceName, bobName));
         assertNotNull(room);
 
-        // Nachricht erstellen und senden
+        // Build and add message
         Message message = new Message();
         message.setSender(aliceName);
         message.setContent("Hallo Bob, wie geht's?");
         message.setTimestamp(LocalDateTime.now());
+        room.addMessage(message);
 
-        room.addMessage(message); // wichtig: Methode muss Liste initialisieren
-
-        // Speichern
+        // Save updated room a second time
         chatroomRepositoryMock.save(room);
 
-        // Sicherstellen, dass gespeichert wurde
-        verify(chatroomRepositoryMock, times(2)).save(any(Chatroom.class)); // 1x bei Chat-Erstellung, 1x bei Nachricht
+        // Two saves: one for creation, one for message
+        verify(chatroomRepositoryMock, times(2)).save(any(Chatroom.class));
 
-        // Prüfen, ob Nachricht drin ist
+        // Verify the message stuck
         assertEquals(1, room.getMessages().size());
-        Message savedMessage = room.getMessages().get(0);
-        assertEquals("Hallo Bob, wie geht's?", savedMessage.getContent());
-        assertEquals(aliceName, savedMessage.getSender());
-        assertNotNull(savedMessage.getTimestamp());
+        Message saved = room.getMessages().get(0);
+        assertEquals("Hallo Bob, wie geht's?", saved.getContent());
+        assertEquals(aliceName, saved.getSender());
+        assertNotNull(saved.getTimestamp());
     }
 }

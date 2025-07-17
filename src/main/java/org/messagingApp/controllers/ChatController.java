@@ -65,12 +65,12 @@ public class ChatController { // core chat service
      * @return 200 OK with list of messages, or throws if room not found
      */
     @GetMapping("/{id}/messages")
-    public ResponseEntity<?> getMessages(@PathVariable("id") String id) {
+    public ResponseEntity<List<Message>> getMessages(@PathVariable("id") String id) {
         logger.info("Anfrage: Nachrichten für Raum mit ID {}", id);
         Chatroom room = chatManager.getRoomById(id);
 
-        if (room != null) {
-            logger.info("Raum {} gefunden, sende {} Nachrichten", id, room.getMessages().size());
+        if (room == null) {
+            logger.warn("Raum {} gefunden,", id, room.getMessages().size());
             throw new RoomNotFoundException(id);
 
         } else {

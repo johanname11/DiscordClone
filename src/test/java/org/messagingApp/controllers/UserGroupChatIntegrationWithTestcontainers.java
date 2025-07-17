@@ -17,6 +17,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -24,11 +25,9 @@ import static org.junit.jupiter.api.Assertions.*;
 @Testcontainers
 public class UserGroupChatIntegrationWithTestcontainers {
 
-    // Testcontainers MongoDB-Container (wird vor den Tests automatisch gestartet)
     @Container
     static MongoDBContainer mongoDBContainer = new MongoDBContainer("mongo:6.0.6");
 
-    // Dynamisches Setzen der MongoDB-URI für Spring Boot
     @DynamicPropertySource
     static void setProperties(DynamicPropertyRegistry registry) {
         registry.add("spring.data.mongodb.uri", mongoDBContainer::getReplicaSetUrl);
@@ -58,29 +57,46 @@ public class UserGroupChatIntegrationWithTestcontainers {
         userRepository.deleteAll();
     }
 
+    private String uniqueUsername(String base) {
+        return base + "-" + UUID.randomUUID();
+    }
+
     @Test
     void testGroupChatWithMultipleRegisteredUsers() {
-        assertTrue(userManager.registerUser("bob", "bob@mail.com", "pass1"));
+        // register three users
+        assertTrue(userManager.registerUser("bob",   "bob@mail.com",   "pass1"));
         assertTrue(userManager.registerUser("carol", "carol@mail.com", "pass2"));
-        assertTrue(userManager.registerUser("dave", "dave@mail.com", "pass3"));
+        assertTrue(userManager.registerUser("dave",  "dave@mail.com",  "pass3"));
 
-        User bob = userManager.getUser("bob");
+        // fetch them back
+        User bob   = userManager.getUser("bob");
         User carol = userManager.getUser("carol");
-        User dave = userManager.getUser("dave");
-
+        User dave  = userManager.getUser("dave");
         assertNotNull(bob);
         assertNotNull(carol);
         assertNotNull(dave);
 
-        Chatroom groupChat = chatManager.createRoom("StudyGroup", List.of("bob", "carol", "dave"));
+        // use the correct method name here!
+        Chatroom groupChat = chatManager.createGroupChat(
+                "StudyGroup",
+                List.of("bob", "carol", "dave")
+        );
+
         assertNotNull(groupChat);
         assertEquals("StudyGroup", groupChat.getChatroomName());
-        assertTrue(groupChat.getUsers().containsAll(List.of("bob", "carol", "dave")));
+        assertTrue(
+                groupChat.getUsers().containsAll(List.of("bob", "carol", "dave"))
+        );
 
-        Optional<Chatroom> foundGroup = chatroomRepository.findByChatroomName("StudyGroup");
+        Optional<Chatroom> foundGroup =
+                chatroomRepository.findByChatroomName("StudyGroup");
         assertTrue(foundGroup.isPresent());
 
-        List<Chatroom> bobsChats = chatManager.getAllChatsForUser("bob");
-        assertTrue(bobsChats.stream().anyMatch(chat -> chat.getChatroomName().equals("StudyGroup")));
+        List<Chatroom> bobsChats =
+                chatManager.getAllChatsForUser("bob");
+        assertTrue(
+                bobsChats.stream()
+                        .anyMatch(c -> "StudyGroup".equals(c.getChatroomName()))
+        );
     }
 }

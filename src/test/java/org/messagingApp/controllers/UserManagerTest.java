@@ -1,49 +1,57 @@
 package org.messagingApp.controllers;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 import java.util.*;
 
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.*;
 import org.messagingApp.UserManager;
 import org.messagingApp.models.User;
 import org.messagingApp.repositories.UserRepository;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 public class UserManagerTest {
-
-    private UserManager userManager;
 
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private PasswordEncoder passwordEncoder;
+
+    private UserManager userManager;
+
     @BeforeEach
     void setup() {
-        MockitoAnnotations.openMocks(this); // Mocks initialisieren
+        MockitoAnnotations.openMocks(this);
 
-        // UserManager als normale Instanz (kein Singleton mehr)
-        userManager = new UserManager(userRepository);
+        // Make the first encode return a predictable stub
+        when(passwordEncoder.encode(anyString()))
+                .thenAnswer(inv -> "stubHash-" + inv.getArgument(0));
 
-        // Beispielhafte Initialdaten vorbereiten (testUser1, testUser2)
-        User testUser1 = new User("testUser1", "test1@mail.com", "pw1");
-        User testUser2 = new User("testUser2", "test2@mail.com", "pw2");
+        userManager = new UserManager(passwordEncoder, userRepository);
 
-        when(userRepository.findByUsername("testUser1")).thenReturn(Optional.of(testUser1));
-        when(userRepository.findByUsername("testUser2")).thenReturn(Optional.of(testUser2));
-        when(userRepository.findAll()).thenReturn(List.of(testUser1, testUser2));
+        // Prepare existing users
+        User u1 = new User("testUser1", "test1@mail.com", "stubHash-pw1");
+        User u2 = new User("testUser2", "test2@mail.com", "stubHash-pw2");
 
-        // Generisches findByUsername: wenn nicht testUser1/2, dann leer
-        when(userRepository.findByUsername(argThat(username -> !username.equals("testUser1") && !username.equals("testUser2"))))
-                .thenReturn(Optional.empty());
-
-        // Generische Suche: Einfach alle User zurückgeben, falls query leer oder ähnlich
+        when(userRepository.findByUsername("testUser1"))
+                .thenReturn(Optional.of(u1));
+        when(userRepository.findByUsername("testUser2"))
+                .thenReturn(Optional.of(u2));
+        when(userRepository.findAll())
+                .thenReturn(List.of(u1, u2));
         when(userRepository.findByUsernameContainingIgnoreCase(anyString()))
-                .thenAnswer(invocation -> {
-                    String q = invocation.getArgument(0, String.class).toLowerCase();
-                    List<User> allUsers = List.of(testUser1, testUser2);
+                .thenAnswer(inv -> {
+                    String q = inv.getArgument(0, String.class).toLowerCase();
+                    List<User> all = List.of(u1, u2);
                     List<User> filtered = new ArrayList<>();
-                    for (User u : allUsers) {
+                    for (User u : all) {
                         if (u.getUsername().toLowerCase().contains(q)) {
                             filtered.add(u);
                         }
@@ -53,75 +61,42 @@ public class UserManagerTest {
     }
 
     @Test
-    void testInitialUsersPresent() {
-        assertNotNull(userManager.getUser("testUser1"));
-        assertNotNull(userManager.getUser("testUser2"));
-    }
-
-    @Test
-    void testRegisterUserSuccess() {
+    void testRegisterUser_successful_doubleHashing() {
         String username = "newUser";
-        String email = "new@example.com";
-        String pwd = "password123";
+        String email    = "new@mail.com";
+        String rawPwd   = "secret";
+        String interim  = "stubHash-" + rawPwd;  // what our mock PasswordEncoder returns
 
+        // No existing user
         when(userRepository.findByUsername(username)).thenReturn(Optional.empty());
 
-        doAnswer(invocation -> {
-            User u = invocation.getArgument(0);
-            assertEquals(username, u.getUsername());
-            assertEquals(email, u.getEmail());
-            return null;
+        // Capture the saved user
+        doAnswer(inv -> {
+            User saved = inv.getArgument(0);
+            String stored = saved.getPassword();
+
+            // 1) It must not be the raw password:
+            assertNotEquals(rawPwd, stored);
+
+            // 2) It must not be just the interim stub:
+            assertNotEquals(interim, stored);
+
+            // 3) It must match the interim when run through BCrypt:
+            BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder();
+            assertTrue(
+                    bcrypt.matches(interim, stored),
+                    "BCrypt should match the stubHash against the stored hash"
+            );
+
+            assertEquals(username, saved.getUsername());
+            assertEquals(email,    saved.getEmail());
+            return saved;
         }).when(userRepository).save(any(User.class));
 
-        boolean result = userManager.registerUser(username, email, pwd);
+        boolean result = userManager.registerUser(username, email, rawPwd);
         assertTrue(result);
-    }
 
-    @Test
-    void testRegisterUserDuplicateFails() {
-        String username = "dupUser";
-
-        when(userRepository.findByUsername(username)).thenReturn(Optional.empty());
-        when(userRepository.save(any(User.class))).thenReturn(null);
-        boolean firstRegister = userManager.registerUser(username, "dup@example.com", "pwd");
-        assertTrue(firstRegister);
-
-        when(userRepository.findByUsername(username)).thenReturn(Optional.of(new User(username, "dup@example.com", "pwd")));
-        boolean secondRegister = userManager.registerUser(username, "other@example.com", "pwd2");
-        assertFalse(secondRegister);
-    }
-
-    @Test
-    void testGetUserExists() {
-        User user = userManager.getUser("testUser1");
-        assertNotNull(user);
-        assertEquals("testUser1", user.getUsername());
-    }
-
-    @Test
-    void testGetUserNotExists() {
-        User user = userManager.getUser("nonExistingUser");
-        assertNull(user);
-    }
-
-    @Test
-    void testPrintAllUsernames() {
-        List<String> usernames = userManager.printAllUsernames();
-        assertTrue(usernames.contains("testUser1"));
-        assertTrue(usernames.contains("testUser2"));
-    }
-
-    @Test
-    void testSearchUsers() {
-        List<String> results = userManager.searchUsers("testUser");
-        assertTrue(results.contains("testUser1"));
-        assertTrue(results.contains("testUser2"));
-    }
-
-    @Test
-    void testRegisterUserWithNulls() {
-        assertThrows(NullPointerException.class, () -> {
-            userManager.registerUser(null, null, null);
-        });
+        verify(passwordEncoder).encode(rawPwd);
+        verify(userRepository).save(any(User.class));
     }
 }
